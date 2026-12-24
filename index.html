@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tim Basket Spiritz — Sistem Informasi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar kiri (30% Secondary - Dark Slate) -->
+    <aside class="sidebar" id="sidebar"></aside>
+
+    <!-- Area konten utama (60% Dominant) -->
+    <main class="main-content" id="main-content"></main>
+  </div>
+
+  <!-- Slot modal global -->
+  <div id="modal-root"></div>
+
+  <!-- Slot panel pencatat testing (aktif hanya saat ?tester=1) -->
+  <div id="tester-root"></div>
+
+  <!-- Data palsu dan fungsi hitung statistik -->
+  <script src="data.js"></script>
+  <!-- Pencatat testing (?tester=1) -->
+  <script src="tester.js"></script>
+  <!-- Modul Halaman Pelatih -->
+  <script src="pages/pl01.js"></script>
+  <script src="pages/pl02.js"></script>
+  <script src="pages/pl03.js"></script>
+  <script src="pages/pl04.js"></script>
+  <script src="pages/pl05.js"></script>
+  <script src="pages/pl06.js"></script>
+  <script src="pages/pl07.js"></script>
+  <!-- Modul Halaman Staff Data -->
+  <script src="pages/st01a.js"></script>
+  <script src="pages/st01b.js"></script>
+  <!-- Modul Halaman Scout -->
+  <script src="pages/sc02.js"></script>
+  <script src="pages/sc01.js"></script>
+  <script src="pages/sc03.js"></script>
+  <script src="pages/sc04.js"></script>
+  <!-- Kerangka navigasi & aplikasi utama -->
+  <script src="app.js"></script>
+</body>
+</html>
