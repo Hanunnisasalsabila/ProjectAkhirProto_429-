@@ -1276,7 +1276,7 @@ select:focus-visible,
 
 .player-card-banner {
   width: 100%;
-  height: calc(var(--spacing-16) + var(--spacing-4));
+  height: calc(var(--spacing-16) * 2 + var(--spacing-4));
   background: var(--warna-white-200);
   display: flex;
   align-items: center;
@@ -1285,12 +1285,12 @@ select:focus-visible,
 }
 
 .flex-grid-3 .player-card-banner {
-  height: calc(var(--spacing-16) * 2);
+  height: calc(var(--spacing-16) * 2 + var(--spacing-12));
 }
 
 .player-card-banner .player-portrait-svg {
-  width: calc(var(--spacing-16) + var(--spacing-2));
-  height: calc(var(--spacing-16) + var(--spacing-2));
+  width: calc(var(--spacing-16) + var(--spacing-8));
+  height: calc(var(--spacing-16) + var(--spacing-8));
   align-self: flex-end;
 }
 
@@ -1357,7 +1357,7 @@ select:focus-visible,
   height: 100%;
   border-radius: var(--radius-none);
   object-fit: cover;
-  object-position: center 20%;
+  object-position: center 15%;
   display: block;
 }
 
@@ -3107,6 +3107,11 @@ select:focus-visible,
   flex-direction: row;
   align-items: center;
   gap: var(--spacing-2);
+}
+
+.pagination-page-btn {
+  min-width: var(--spacing-10);
+  padding: 0 var(--spacing-3);
 }
 
 .tabs {

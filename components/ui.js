@@ -614,7 +614,7 @@ window.Spiritz = window.Spiritz || {};
     return '<div class="' + wrapCls + '">' + innerHtml + '</div>';
   }
 
-  // Helper paginasi bersama memakai komponen Button ukuran S
+  // Helper paginasi bersama memakai komponen Button ukuran M (tinggi 40px sesuai Figma)
   function Pagination(opts) {
     var o = opts || {};
     var page = o.page || 1;
@@ -624,7 +624,8 @@ window.Spiritz = window.Spiritz || {};
       pageButtons += Button({
         label: String(i),
         variant: i === page ? 'primary' : 'secondary',
-        size: 'S',
+        size: 'M',
+        className: 'pagination-page-btn',
         testId: 'page-' + i,
         attrs: o.pageAttr ? (function () { var a = {}; a[o.pageAttr] = i; return a; })() : { 'data-page': i }
       });
@@ -633,9 +634,9 @@ window.Spiritz = window.Spiritz || {};
       '<div class="pagination-bar">' +
         '<div class="text-body-small text-muted">' + (o.infoText || '') + '</div>' +
         '<div class="pagination-controls">' +
-          Button({ label: '‹ Sebelumnya', variant: 'secondary', size: 'S', id: o.prevId, disabled: page <= 1 }) +
+          Button({ label: '‹ Sebelumnya', variant: 'secondary', size: 'M', id: o.prevId, disabled: page <= 1 }) +
           pageButtons +
-          Button({ label: 'Berikutnya ›', variant: 'secondary', size: 'S', id: o.nextId, disabled: page >= totalPages }) +
+          Button({ label: 'Berikutnya ›', variant: 'secondary', size: 'M', id: o.nextId, disabled: page >= totalPages }) +
         '</div>' +
       '</div>'
     );
