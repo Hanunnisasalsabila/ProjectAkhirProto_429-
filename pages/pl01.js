@@ -37,11 +37,6 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     daftar.sort(function (a, b) {
       if (state.urutkan === 'nama-desc') return b.nama.localeCompare(a.nama, 'id');
-      if (state.urutkan === 'ppg-desc') {
-        var sa = window.Spiritz.utils.hitungStatUmum(a.riwayatLaga).ppg;
-        var sb = window.Spiritz.utils.hitungStatUmum(b.riwayatLaga).ppg;
-        return (sb === null ? -1 : sb) - (sa === null ? -1 : sa);
-      }
       return a.nama.localeCompare(b.nama, 'id');
     });
 
@@ -147,8 +142,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             as: 'select',
             options: [
               { value: 'nama-asc', label: 'Nama (A–Z)' },
-              { value: 'nama-desc', label: 'Nama (Z–A)' },
-              { value: 'ppg-desc', label: 'PPG Tertinggi' }
+              { value: 'nama-desc', label: 'Nama (Z–A)' }
             ],
             value: state.urutkan
           }) +

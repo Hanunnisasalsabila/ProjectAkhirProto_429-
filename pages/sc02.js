@@ -92,7 +92,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     daftar.sort(function (a, b) {
       if (state.urut === 'nama-asc') return a.nama.localeCompare(b.nama, 'id');
-      return (b.tanggalDitambahkan || '').localeCompare(a.tanggalDitambahkan || '');
+      return (b.tanggalDitugaskan || b.tanggalDitambahkan || '').localeCompare(a.tanggalDitugaskan || a.tanggalDitambahkan || '');
     });
 
     var total = daftar.length;
@@ -147,12 +147,9 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     } else {
       // Layar 1, 7, 9: Grid 3 kolom (6 kartu per halaman)
       daftarHtml = '<div class="flex-grid-3">' + potong.map(function (c) {
-        var chipStatusHtml = '';
-        if (c.statusLaporan === 'draf') {
-          chipStatusHtml = '<span class="sc02-chip-draf text-caption-semibold">Laporan draf</span>';
-        } else if (c.statusLaporan === 'terkirim') {
-          chipStatusHtml = '<span class="sc02-chip-terkirim text-caption-semibold">Laporan terkirim</span>';
-        }
+        var chipStatusHtml = c.statusLaporan === 'terkirim'
+          ? '<span class="sc02-chip-terkirim text-caption-semibold">Laporan terkirim</span>'
+          : '';
 
         return ui.Card({
           tag: 'article',

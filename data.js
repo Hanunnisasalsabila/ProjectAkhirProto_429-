@@ -612,12 +612,13 @@ window.Spiritz = window.Spiritz || {};
       id: 'c1', nama: 'Satria Mahardika', foto: 'assets/calon/satria-mahardika.jpg', timTerakhir: 'Universitas Negeri Yogyakarta',
       posisi: 'Point Guard', jenisKelamin: 'Laki-laki',
       tinggi: 182, berat: 75, wingspan: 188, kecepatanLari: 4.1, loncatanMaks: 72,
-      namaScout: 'Nadia Safitri', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-12',
+      namaScout: 'Nadia Safitri', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-12', tanggalDitugaskan: '2026-11-15',
       riwayatLaga: LAGA_SATRIA,
       media: buatMediaCalon('Satria'),
       rekomendasi: {
         grade: 'B',
         label: 'Direkomendasikan untuk trial',
+        tanggalDikirim: '2026-12-09',
         catatan: 'Akurasi tembakan 3 poin konsisten, terutama dari sudut kiri. Pengambilan keputusan saat membawa bola masih sering terburu-buru ketika ditekan dua pemain. Pertahanan satu lawan satu cukup baik, tetapi rotasi bantuan masih terlambat. Fisik perlu diuji saat trial, terutama daya tahan di kuarter keempat. Disarankan diamati ulang pada laga melawan tim dengan postur lebih tinggi.'
       }
     },
@@ -625,7 +626,7 @@ window.Spiritz = window.Spiritz || {};
       id: 'c2', nama: 'Raka Pratama', foto: 'assets/calon/raka-pratama.jpg', timTerakhir: 'SMA Negeri 3 Bandung',
       posisi: 'Shooting Guard', jenisKelamin: 'Laki-laki',
       tinggi: 190, berat: 82, wingspan: 196, kecepatanLari: 4.3, loncatanMaks: 68,
-      namaScout: 'Fajar Hidayat', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-11',
+      namaScout: 'Fajar Hidayat', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-11', tanggalDitugaskan: '2026-11-16',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-11-08', lawan: 'SMA Bintang Bandung', tempat: 'GOR Pajajaran', jenis: 'Liga', bermain: true, fg: 7, fga: 15, p3: 3, p3a: 7, ft: 3, fta: 4, reb: 5, ast: 3, stl: 2, blk: 0, to: 2 },
         { nomorLaga: 2, tanggal: '2026-11-01', lawan: 'Cimahi Muda', tempat: 'GOR C-Tra', jenis: 'Turnamen', bermain: true, fg: 6, fga: 13, p3: 2, p3a: 5, ft: 2, fta: 2, reb: 4, ast: 2, stl: 1, blk: 1, to: 2 },
@@ -638,7 +639,7 @@ window.Spiritz = window.Spiritz || {};
       id: 'c3', nama: 'Rafi Pratama', foto: 'assets/calon/rafi-pratama.jpg', timTerakhir: 'SMA Negeri 1 Yogyakarta',
       posisi: 'Point Guard', jenisKelamin: 'Laki-laki',
       tinggi: null, berat: null, wingspan: null, kecepatanLari: null, loncatanMaks: null,
-      namaScout: 'Fajar Hidayat', statusLaporan: 'belum_dimulai', tanggalDitambahkan: '2026-11-15',
+      namaScout: 'Fajar Hidayat', statusLaporan: 'belum_dimulai', tanggalDitambahkan: '2026-11-15', tanggalDitugaskan: '2026-11-10',
       riwayatLaga: [],
       media: [],
       rekomendasi: null
@@ -647,7 +648,7 @@ window.Spiritz = window.Spiritz || {};
       id: 'c4', nama: 'Bagas Prakoso', foto: 'assets/calon/bagas-prakoso.jpg', timTerakhir: 'Club Garuda Muda Sleman',
       posisi: 'Shooting Guard', jenisKelamin: 'Laki-laki',
       tinggi: 186, berat: 79, wingspan: 191, kecepatanLari: 4.3, loncatanMaks: 69,
-      namaScout: 'Nadia Safitri', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-09',
+      namaScout: 'Nadia Safitri', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-09', tanggalDitugaskan: '2026-11-14',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-11-05', lawan: 'Elang Sleman', tempat: 'GOR Pangukan', jenis: 'Liga', bermain: true, fg: 6, fga: 14, p3: 3, p3a: 8, ft: 2, fta: 2, reb: 3, ast: 2, stl: 1, blk: 0, to: 2 },
         { nomorLaga: 2, tanggal: '2026-10-29', lawan: 'Klaten Putra', tempat: 'GOR Sleman', jenis: 'Turnamen', bermain: true, fg: 5, fga: 11, p3: 2, p3a: 5, ft: 1, fta: 2, reb: 4, ast: 3, stl: 2, blk: 0, to: 1 }
@@ -656,6 +657,7 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: {
         grade: 'A',
         label: 'Sangat direkomendasikan untuk trial',
+        tanggalDikirim: '2026-11-10',
         catatan: 'Efisiensi tembakan jarak jauh sangat tinggi dan pertahanan perimeter disiplin.'
       }
     },
@@ -663,7 +665,7 @@ window.Spiritz = window.Spiritz || {};
       id: 'c5', nama: 'Yoga Pranata', foto: 'assets/calon/yoga-pranata.jpg', timTerakhir: 'SMA Negeri 3 Bantul',
       posisi: 'Center', jenisKelamin: 'Laki-laki',
       tinggi: 202, berat: 99, wingspan: 210, kecepatanLari: 4.9, loncatanMaks: 61,
-      namaScout: 'Rendra Wijaya', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-06',
+      namaScout: 'Rendra Wijaya', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-06', tanggalDitugaskan: '2026-11-13',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-11-03', lawan: 'Bantul Raya', tempat: 'GOR Bantul', jenis: 'Liga', bermain: true, fg: 6, fga: 10, p3: 0, p3a: 0, ft: 3, fta: 5, reb: 11, ast: 1, stl: 0, blk: 3, to: 2 },
         { nomorLaga: 2, tanggal: '2026-10-27', lawan: 'Kulon Progo Stars', tempat: 'GOR Wates', jenis: 'Liga', bermain: true, fg: 5, fga: 9, p3: 0, p3a: 0, ft: 2, fta: 4, reb: 9, ast: 2, stl: 1, blk: 2, to: 1 }
@@ -672,6 +674,7 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: {
         grade: 'B',
         label: 'Direkomendasikan untuk trial',
+        tanggalDikirim: '2026-11-08',
         catatan: 'Dominan dalam rebound dan rim protection, perlu meningkatkan akurasi free throw.'
       }
     },
@@ -679,7 +682,7 @@ window.Spiritz = window.Spiritz || {};
       id: 'c6', nama: 'Rendi Kurniawan', foto: 'assets/calon/rendi-kurniawan.jpg', timTerakhir: 'SMA Negeri 1 Sleman',
       posisi: 'Small Forward', jenisKelamin: 'Laki-laki',
       tinggi: 191, berat: 83, wingspan: 197, kecepatanLari: 4.4, loncatanMaks: 67,
-      namaScout: 'Fajar Hidayat', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-03',
+      namaScout: 'Fajar Hidayat', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-03', tanggalDitugaskan: '2026-11-12',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-10-30', lawan: 'Sleman United', tempat: 'GOR Klebengan', jenis: 'Friendly/Sparring', bermain: true, fg: 5, fga: 11, p3: 1, p3a: 4, ft: 2, fta: 3, reb: 5, ast: 2, stl: 1, blk: 1, to: 2 }
       ],
@@ -690,7 +693,7 @@ window.Spiritz = window.Spiritz || {};
       id: 'c7', nama: 'Dito Anggara', foto: 'assets/calon/dito-anggara.jpg', timTerakhir: 'Universitas Gadjah Mada',
       posisi: 'Power Forward', jenisKelamin: 'Laki-laki',
       tinggi: 197, berat: 93, wingspan: 204, kecepatanLari: 4.6, loncatanMaks: 64,
-      namaScout: 'Sinta Maharani', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-05',
+      namaScout: 'Sinta Maharani', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-05', tanggalDitugaskan: '2026-11-11',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-10-28', lawan: 'UNY Basket', tempat: 'GOR Pancasila', jenis: 'Liga', bermain: true, fg: 6, fga: 12, p3: 1, p3a: 3, ft: 3, fta: 4, reb: 8, ast: 2, stl: 1, blk: 1, to: 2 },
         { nomorLaga: 2, tanggal: '2026-10-21', lawan: 'Atma Jaya', tempat: 'GOR Klebengan', jenis: 'Turnamen', bermain: true, fg: 5, fga: 11, p3: 0, p3a: 2, ft: 4, fta: 5, reb: 7, ast: 1, stl: 1, blk: 2, to: 1 }
@@ -699,6 +702,7 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: {
         grade: 'C',
         label: 'Dapat dipertimbangkan',
+        tanggalDikirim: '2026-11-07',
         catatan: 'Postur solid dan pekerja keras di rebound, namun masih kurang konsisten saat tembakan menengah.'
       }
     },
@@ -706,7 +710,7 @@ window.Spiritz = window.Spiritz || {};
       id: 'c8', nama: 'Fikri Ramadhan', foto: 'assets/calon/fikri-ramadhan.jpg', timTerakhir: 'SMA Negeri 2 Depok',
       posisi: 'Point Guard', jenisKelamin: 'Laki-laki',
       tinggi: 179, berat: 72, wingspan: 185, kecepatanLari: 4.2, loncatanMaks: 66,
-      namaScout: 'Nadia Safitri', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-28',
+      namaScout: 'Nadia Safitri', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-28', tanggalDitugaskan: '2026-10-28',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-10-22', lawan: 'Depok Hawks', tempat: 'GOR Depok', jenis: 'Liga', bermain: true, fg: 4, fga: 10, p3: 1, p3a: 4, ft: 2, fta: 2, reb: 3, ast: 6, stl: 2, blk: 0, to: 2 }
       ],
@@ -714,10 +718,10 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c9', nama: 'Alif Mahendra', foto: '', timTerakhir: 'SMA Negeri 8 Yogyakarta',
+      id: 'c9', nama: 'Alif Mahendra', foto: 'assets/calon/alif-mahendra.jpg', timTerakhir: 'SMA Negeri 8 Yogyakarta',
       posisi: 'Small Forward', jenisKelamin: 'Laki-laki',
       tinggi: 189, berat: 80, wingspan: 195, kecepatanLari: 4.4, loncatanMaks: 68,
-      namaScout: 'Bagus Setiawan', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-25',
+      namaScout: 'Bagus Setiawan', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-25', tanggalDitugaskan: '2026-10-25',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-10-20', lawan: 'Bantul Putra', tempat: 'GOR Amongrogo', jenis: 'Liga', bermain: true, fg: 5, fga: 11, p3: 2, p3a: 5, ft: 2, fta: 2, reb: 5, ast: 2, stl: 1, blk: 1, to: 2 }
       ],
@@ -725,10 +729,10 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c10', nama: 'Ilham Saputra', foto: '', timTerakhir: 'Universitas Islam Indonesia',
+      id: 'c10', nama: 'Ilham Saputra', foto: 'assets/calon/ilham-saputra.jpg', timTerakhir: 'Universitas Islam Indonesia',
       posisi: 'Shooting Guard', jenisKelamin: 'Laki-laki',
       tinggi: 185, berat: 77, wingspan: 190, kecepatanLari: 4.3, loncatanMaks: 67,
-      namaScout: 'Dewi Anggraini', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-22',
+      namaScout: 'Dewi Anggraini', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-22', tanggalDitugaskan: '2026-10-22',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-10-18', lawan: 'UAD Basket', tempat: 'GOR Klebengan', jenis: 'Turnamen', bermain: true, fg: 6, fga: 13, p3: 2, p3a: 6, ft: 3, fta: 4, reb: 4, ast: 3, stl: 1, blk: 0, to: 2 }
       ],
@@ -736,10 +740,10 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c11', nama: 'Naufal Hakim', foto: '', timTerakhir: 'Club Rajawali Magelang',
+      id: 'c11', nama: 'Naufal Hakim', foto: 'assets/calon/naufal-hakim.jpg', timTerakhir: 'Club Rajawali Magelang',
       posisi: 'Power Forward', jenisKelamin: 'Laki-laki',
       tinggi: 195, berat: 90, wingspan: 201, kecepatanLari: 4.7, loncatanMaks: 63,
-      namaScout: 'Budi Santoso', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-19',
+      namaScout: 'Budi Santoso', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-19', tanggalDitugaskan: '2026-10-19',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-10-15', lawan: 'Magelang Stars', tempat: 'GOR Samapta', jenis: 'Liga', bermain: true, fg: 5, fga: 10, p3: 0, p3a: 1, ft: 4, fta: 6, reb: 8, ast: 1, stl: 1, blk: 2, to: 2 }
       ],
@@ -747,10 +751,10 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c12', nama: 'Reza Kurnia', foto: '', timTerakhir: 'SMA Kolese De Britto',
+      id: 'c12', nama: 'Reza Kurnia', foto: 'assets/calon/reza-kurnia.jpg', timTerakhir: 'SMA Kolese De Britto',
       posisi: 'Point Guard', jenisKelamin: 'Laki-laki',
       tinggi: 181, berat: 74, wingspan: 187, kecepatanLari: 4.1, loncatanMaks: 70,
-      namaScout: 'Citra Lestari', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-16',
+      namaScout: 'Citra Lestari', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-16', tanggalDitugaskan: '2026-10-16',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-10-12', lawan: 'SMA Negeri 3 Yogya', tempat: 'GOR Amongrogo', jenis: 'Liga', bermain: true, fg: 5, fga: 12, p3: 2, p3a: 5, ft: 2, fta: 2, reb: 3, ast: 5, stl: 2, blk: 0, to: 2 }
       ],
@@ -758,10 +762,10 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c13', nama: 'Farhan Aziz', foto: '', timTerakhir: 'Universitas Atma Jaya Yogyakarta',
+      id: 'c13', nama: 'Farhan Aziz', foto: 'assets/calon/farhan-aziz.jpg', timTerakhir: 'Universitas Atma Jaya Yogyakarta',
       posisi: 'Center', jenisKelamin: 'Laki-laki',
       tinggi: 200, berat: 97, wingspan: 207, kecepatanLari: 4.9, loncatanMaks: 60,
-      namaScout: 'Hadi Pranoto', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-13',
+      namaScout: 'Hadi Pranoto', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-13', tanggalDitugaskan: '2026-10-13',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-10-09', lawan: 'Sanata Dharma', tempat: 'GOR Klebengan', jenis: 'Turnamen', bermain: true, fg: 6, fga: 10, p3: 0, p3a: 0, ft: 2, fta: 4, reb: 10, ast: 1, stl: 0, blk: 2, to: 2 }
       ],
@@ -769,10 +773,10 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c14', nama: 'Galang Permana', foto: '', timTerakhir: 'SMA Negeri 1 Solo',
+      id: 'c14', nama: 'Galang Permana', foto: 'assets/calon/galang-permana.jpg', timTerakhir: 'SMA Negeri 1 Solo',
       posisi: 'Small Forward', jenisKelamin: 'Laki-laki',
       tinggi: 190, berat: 82, wingspan: 196, kecepatanLari: 4.5, loncatanMaks: 66,
-      namaScout: 'Indah Permata', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-10',
+      namaScout: 'Indah Permata', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-10', tanggalDitugaskan: '2026-10-10',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-10-06', lawan: 'Solo Knights', tempat: 'GOR Sritex', jenis: 'Liga', bermain: true, fg: 5, fga: 12, p3: 1, p3a: 4, ft: 3, fta: 4, reb: 6, ast: 2, stl: 1, blk: 0, to: 1 }
       ],
@@ -780,19 +784,19 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c15', nama: 'Bima Nusantara', foto: '', timTerakhir: 'Club Bintang Semarang',
+      id: 'c15', nama: 'Bima Nusantara', foto: 'assets/calon/bima-nusantara.jpg', timTerakhir: 'Club Bintang Semarang',
       posisi: 'Shooting Guard', jenisKelamin: 'Laki-laki',
       tinggi: 186, berat: 78, wingspan: 192, kecepatanLari: 4.3, loncatanMaks: 68,
-      namaScout: 'Joko Susilo', statusLaporan: 'belum_dimulai', tanggalDitambahkan: '2026-10-07',
+      namaScout: 'Joko Susilo', statusLaporan: 'belum_dimulai', tanggalDitambahkan: '2026-10-07', tanggalDitugaskan: '2026-10-07',
       riwayatLaga: [],
       media: [],
       rekomendasi: null
     },
     {
-      id: 'c16', nama: 'Hafiz Pratama', foto: '', timTerakhir: 'Universitas Diponegoro',
+      id: 'c16', nama: 'Hafiz Pratama', foto: 'assets/calon/hafiz-pratama.jpg', timTerakhir: 'Universitas Diponegoro',
       posisi: 'Power Forward', jenisKelamin: 'Laki-laki',
       tinggi: 196, berat: 92, wingspan: 203, kecepatanLari: 4.6, loncatanMaks: 64,
-      namaScout: 'Lestari Putri', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-04',
+      namaScout: 'Lestari Putri', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-04', tanggalDitugaskan: '2026-10-04',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-10-01', lawan: 'Unnes Basket', tempat: 'GOR Sahabat', jenis: 'Liga', bermain: true, fg: 6, fga: 12, p3: 1, p3a: 3, ft: 2, fta: 3, reb: 7, ast: 2, stl: 1, blk: 1, to: 2 }
       ],
@@ -800,10 +804,10 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c17', nama: 'Aditya Wijaya', foto: '', timTerakhir: 'SMA Negeri 4 Yogyakarta',
+      id: 'c17', nama: 'Aditya Wijaya', foto: 'assets/calon/aditya-wijaya.jpg', timTerakhir: 'SMA Negeri 4 Yogyakarta',
       posisi: 'Point Guard', jenisKelamin: 'Laki-laki',
       tinggi: 178, berat: 71, wingspan: 184, kecepatanLari: 4.1, loncatanMaks: 67,
-      namaScout: 'Rendra Wijaya', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-01',
+      namaScout: 'Rendra Wijaya', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-10-01', tanggalDitugaskan: '2026-10-01',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-09-27', lawan: 'SMA Negeri 6 Yogya', tempat: 'GOR Amongrogo', jenis: 'Friendly/Sparring', bermain: true, fg: 4, fga: 10, p3: 2, p3a: 5, ft: 2, fta: 2, reb: 3, ast: 5, stl: 2, blk: 0, to: 1 }
       ],
@@ -811,19 +815,19 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c18', nama: 'Taufik Hidayat', foto: '', timTerakhir: 'SMA Negeri 1 Klaten',
+      id: 'c18', nama: 'Taufik Hidayat', foto: 'assets/calon/taufik-hidayat.jpg', timTerakhir: 'SMA Negeri 1 Klaten',
       posisi: 'Small Forward', jenisKelamin: 'Laki-laki',
       tinggi: 192, berat: 84, wingspan: 198, kecepatanLari: 4.4, loncatanMaks: 67,
-      namaScout: 'Sinta Maharani', statusLaporan: 'belum_dimulai', tanggalDitambahkan: '2026-09-28',
+      namaScout: 'Sinta Maharani', statusLaporan: 'belum_dimulai', tanggalDitambahkan: '2026-09-28', tanggalDitugaskan: '2026-09-28',
       riwayatLaga: [],
       media: [],
       rekomendasi: null
     },
     {
-      id: 'c19', nama: 'Damar Kusuma', foto: '', timTerakhir: 'Universitas Sebelas Maret',
+      id: 'c19', nama: 'Damar Kusuma', foto: 'assets/calon/damar-kusuma.jpg', timTerakhir: 'Universitas Sebelas Maret',
       posisi: 'Center', jenisKelamin: 'Laki-laki',
       tinggi: 201, berat: 98, wingspan: 209, kecepatanLari: 5.0, loncatanMaks: 59,
-      namaScout: 'Bagus Setiawan', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-09-25',
+      namaScout: 'Bagus Setiawan', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-09-25', tanggalDitugaskan: '2026-09-25',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-09-21', lawan: 'UMS Basket', tempat: 'GOR Sritex', jenis: 'Turnamen', bermain: true, fg: 5, fga: 9, p3: 0, p3a: 0, ft: 3, fta: 5, reb: 9, ast: 1, stl: 0, blk: 2, to: 2 }
       ],
@@ -831,10 +835,10 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c20', nama: 'Wahyu Pratama', foto: '', timTerakhir: 'Club Elang Purwokerto',
+      id: 'c20', nama: 'Wahyu Pratama', foto: 'assets/calon/wahyu-pratama.jpg', timTerakhir: 'Club Elang Purwokerto',
       posisi: 'Shooting Guard', jenisKelamin: 'Laki-laki',
       tinggi: 184, berat: 76, wingspan: 190, kecepatanLari: 4.3, loncatanMaks: 66,
-      namaScout: 'Dewi Anggraini', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-09-22',
+      namaScout: 'Dewi Anggraini', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-09-22', tanggalDitugaskan: '2026-09-22',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-09-18', lawan: 'Unsoed Basket', tempat: 'GOR Satria', jenis: 'Liga', bermain: true, fg: 5, fga: 12, p3: 2, p3a: 6, ft: 2, fta: 2, reb: 4, ast: 2, stl: 1, blk: 0, to: 2 }
       ],
@@ -842,19 +846,19 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c21', nama: 'Zaki Firmansyah', foto: '', timTerakhir: 'SMA Negeri 2 Purworejo',
+      id: 'c21', nama: 'Zaki Firmansyah', foto: 'assets/calon/zaki-firmansyah.jpg', timTerakhir: 'SMA Negeri 2 Purworejo',
       posisi: 'Power Forward', jenisKelamin: 'Laki-laki',
       tinggi: 194, berat: 88, wingspan: 200, kecepatanLari: 4.6, loncatanMaks: 65,
-      namaScout: 'Budi Santoso', statusLaporan: 'draf', tanggalDitambahkan: '2026-09-18',
+      namaScout: 'Budi Santoso', statusLaporan: 'draf', tanggalDitambahkan: '2026-09-18', tanggalDitugaskan: '2026-09-18',
       riwayatLaga: [],
       media: [],
       rekomendasi: null
     },
     {
-      id: 'c22', nama: 'Rian Wibowo', foto: '', timTerakhir: 'Universitas Muhammadiyah Yogyakarta',
+      id: 'c22', nama: 'Rian Wibowo', foto: 'assets/calon/rian-wibowo.jpg', timTerakhir: 'Universitas Muhammadiyah Yogyakarta',
       posisi: 'Small Forward', jenisKelamin: 'Laki-laki',
       tinggi: 188, berat: 81, wingspan: 194, kecepatanLari: 4.4, loncatanMaks: 66,
-      namaScout: 'Citra Lestari', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-09-14',
+      namaScout: 'Citra Lestari', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-09-14', tanggalDitugaskan: '2026-09-14',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-09-10', lawan: 'UII Basket', tempat: 'GOR Klebengan', jenis: 'Liga', bermain: true, fg: 5, fga: 11, p3: 1, p3a: 4, ft: 2, fta: 3, reb: 5, ast: 3, stl: 1, blk: 0, to: 2 }
       ],
@@ -862,10 +866,10 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c23', nama: 'Arif Budiman', foto: '', timTerakhir: 'Club Garuda Kebumen',
+      id: 'c23', nama: 'Arif Budiman', foto: 'assets/calon/arif-budiman.jpg', timTerakhir: 'Club Garuda Kebumen',
       posisi: 'Point Guard', jenisKelamin: 'Laki-laki',
       tinggi: 180, berat: 73, wingspan: 186, kecepatanLari: 4.2, loncatanMaks: 68,
-      namaScout: 'Hadi Pranoto', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-09-10',
+      namaScout: 'Hadi Pranoto', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-09-10', tanggalDitugaskan: '2026-09-10',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-09-06', lawan: 'Kebumen United', tempat: 'GOR Kebumen', jenis: 'Friendly/Sparring', bermain: true, fg: 4, fga: 9, p3: 1, p3a: 3, ft: 3, fta: 4, reb: 3, ast: 5, stl: 2, blk: 0, to: 1 }
       ],
@@ -882,7 +886,7 @@ window.Spiritz = window.Spiritz || {};
     { kode: 'E', judul: 'Tidak direkomendasikan', deskripsi: 'Belum memenuhi standar tim.' }
   ];
 
-  var STORAGE_KEY = 'spiritz_data_v10';
+  var STORAGE_KEY = 'spiritz_data_v14';
 
   function cloneDeep(obj) {
     return JSON.parse(JSON.stringify(obj));

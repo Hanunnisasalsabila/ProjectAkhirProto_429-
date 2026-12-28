@@ -1,7 +1,13 @@
 /* =========================================================
    HALAMAN SC03 — BANDINGKAN CALON PEMAIN (SCOUT)
-   Aturan Skeleton SC03: pilih 1 sampai 4 pemain tim
-   (maksimal 5 kolom termasuk 1 calon pemain).
+   Mengacu pada board Skeleton & Hi-Fi SC03 (7 layar):
+   - Layar 1: Pilih Calon Pemain (hanya yang laporannya dikirim, 3x2 kartu)
+   - Layar 2: Kondisi Laporan Calon Belum Dikirim (banner notice + kartu putus-putus)
+   - Layar 3: Pilih Pemain Tim (1–4 dari 15 pemain, grid 5x3, checkbox kanan atas)
+   - Layar 4: Batas 4 Pemain Tim Tercapai (banner notice + pill oranye + kartu lain terkunci)
+   - Layar 5: Hasil Perbandingan 2 Kolom (1 calon + 1 pemain tim, tanpa tombol Keluarkan)
+   - Layar 6: Hasil Perbandingan Maks 5 Kolom (dengan catatan Belum ada data + Keluarkan)
+   - Layar 7: Keluarkan Pemain Tim + Toast Urungkan
    ========================================================= */
 
 window.Spiritz = window.Spiritz || {};
@@ -12,46 +18,162 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     calonId: 'c1',
     pilihanIds: [],
     halCalon: 1,
-    perHalCalon: 6,
-    cariTim: '',
-    posisiTim: 'Semua'
+    perHalCalon: 6
   };
 
-  var POSISI_LIST = ['Semua', 'Point Guard', 'Shooting Guard', 'Small Forward', 'Power Forward', 'Center'];
-
-  // SC03 — Langkah 1: Pilih Calon Pemain (hanya yang laporannya sudah dikirim)
-  function renderPilihCalon(container) {
-    var utils = window.Spiritz.utils;
+  function renderGagalDimuat(container, judul, subjudul, backLabel, backRoute, backParams, retryRoute, retryParams) {
     var ui = window.Spiritz.ui;
-    var daftar = window.Spiritz.data.calonPemain.filter(function (c) {
+    container.innerHTML =
+      '<div class="pl03-top-block">' +
+        (backLabel
+          ? ui.Button({
+              label: backLabel,
+              variant: 'secondary',
+              size: 'M',
+              id: 'sc03-err-kembali',
+              testId: 'btn-kembali-error'
+            })
+          : '') +
+        '<div class="page-header-copy">' +
+          '<h1 class="page-title text-h3">' + judul + '</h1>' +
+          (subjudul ? '<p class="page-subtitle text-body-small">' + subjudul + '</p>' : '') +
+        '</div>' +
+      '</div>' +
+      ui.Card({
+        className: 'error-state-card',
+        content:
+          '<div class="error-icon-circle">' + ui.icon('warning', 20) + '</div>' +
+          '<h2 class="card-title text-h3">Data gagal dimuat</h2>' +
+          '<p class="card-subtitle text-body-small">Data perbandingan calon pemain dan pemain tim belum bisa ditampilkan.<br/>Periksa koneksi, lalu coba lagi.</p>' +
+          ui.Button({
+            label: 'Coba lagi',
+            variant: 'primary',
+            size: 'M',
+            id: 'sc03-coba-lagi',
+            testId: 'btn-coba-lagi',
+            track: 'SC03 Coba Lagi'
+          })
+      });
+
+    var btnBack = document.getElementById('sc03-err-kembali');
+    if (btnBack) {
+      btnBack.addEventListener('click', function () {
+        window.Spiritz.navigate(backRoute, backParams || {});
+      });
+    }
+    document.getElementById('sc03-coba-lagi').addEventListener('click', function () {
+      window.Spiritz.navigate(retryRoute, retryParams || {}, { replace: true });
+    });
+  }
+
+  // SC03 — Layar 1 & 2: Pilih Calon Pemain
+  function renderPilihCalon(container, params) {
+    var ui = window.Spiritz.ui;
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    if (gagalDimuat) {
+      renderGagalDimuat(
+        container,
+        'Bandingkan Calon Pemain',
+        'Pilih calon pemain yang akan dibandingkan dengan pemain tim. Hanya calon yang laporannya sudah dikirim yang bisa dipilih.',
+        '',
+        'sc03-pilih-calon',
+        {},
+        'sc03-pilih-calon',
+        {}
+      );
+      return;
+    }
+
+    var semuaCalon = window.Spiritz.data.calonPemain;
+    var belumId = params && params.belumDikirim ? String(params.belumDikirim) : '';
+    var calonBelum = belumId ? semuaCalon.find(function (c) { return c.id === belumId; }) : null;
+    var tampilkanBelumDikirim = Boolean(calonBelum);
+
+    // Hanya calon yang laporannya sudah dikirim, diurutkan berdasarkan tanggalDitugaskan terbaru di atas
+    var daftarTerkirim = semuaCalon.filter(function (c) {
       return c.statusLaporan === 'terkirim';
+    }).sort(function (a, b) {
+      return (b.tanggalDitugaskan || b.tanggalDitambahkan || '').localeCompare(a.tanggalDitugaskan || a.tanggalDitambahkan || '');
     });
 
-    var total = daftar.length;
-    var totalHal = Math.max(1, Math.ceil(total / state.perHalCalon));
+    var totalTerkirim = daftarTerkirim.length;
+    var totalHal = Math.max(1, Math.ceil(totalTerkirim / state.perHalCalon));
     if (state.halCalon > totalHal) state.halCalon = totalHal;
     var mulai = (state.halCalon - 1) * state.perHalCalon;
-    var potong = daftar.slice(mulai, mulai + state.perHalCalon);
+    var potong = daftarTerkirim.slice(mulai, mulai + state.perHalCalon);
 
-    var listHtml = potong.length === 0
-      ? '<div class="empty-state"><h3 class="text-h4">Belum ada calon pemain yang laporannya dikirim</h3><p class="text-body-small text-muted">Selesaikan dan kirim laporan calon pemain di menu Daftar Tugas Pantauan terlebih dahulu.</p></div>'
-      : '<div class="flex-col">' + potong.map(function (c) {
+    // Jika sedang menampilkan kondisi Layar 2 (calon laporan belum dikirim),
+    // pastikan kartu calon tersebut muncul pada halaman 1 dalam kondisi disabled putus-putus
+    if (tampilkanBelumDikirim && state.halCalon === 1) {
+      var sudahAda = potong.some(function (c) { return c.id === calonBelum.id; });
+      if (!sudahAda) {
+        if (potong.length >= 6) {
+          potong = potong.slice(0, 3).concat([calonBelum], potong.slice(3, 5));
+        } else {
+          potong = potong.concat([calonBelum]);
+        }
+      }
+    }
+
+    var kartuHtml = potong.length === 0
+      ? '<div class="empty-state">' +
+          '<div class="empty-icon-circle">' + ui.icon('inbox', 24) + '</div>' +
+          '<h3 class="text-h4">Belum ada calon pemain yang laporannya dikirim</h3>' +
+          '<p class="text-body-small text-muted">Selesaikan dan kirim laporan calon pemain di menu Daftar Tugas Pantauan terlebih dahulu.</p>' +
+          ui.Button({
+            label: 'Ke Daftar Tugas Pantauan',
+            variant: 'primary',
+            size: 'M',
+            id: 'sc03-ke-tugas',
+            testId: 'btn-ke-tugas-pantauan'
+          }) +
+        '</div>'
+      : '<div class="flex-grid-3">' + potong.map(function (c) {
+          var isBelum = (tampilkanBelumDikirim && c.id === calonBelum.id) || c.statusLaporan !== 'terkirim';
+          if (isBelum) {
+            return ui.Card({
+              tag: 'article',
+              className: 'player-card-pl01 sc03-card-unsubmitted',
+              content:
+                ui.PlayerAvatar(c, { size: 'banner' }) +
+                '<div class="player-card-body sc03-card-body-unsubmitted">' +
+                  '<div class="flex-col-sm">' +
+                    '<div class="text-body-semibold">' + c.nama + '</div>' +
+                    '<div class="text-body-small-semibold">' + c.timTerakhir + '</div>' +
+                    '<div class="text-body-small text-muted">Posisi: ' + (c.posisi || '-') + '</div>' +
+                  '</div>' +
+                  ui.Button({
+                    label: 'Laporan belum dikirim',
+                    variant: 'secondary',
+                    size: 'M',
+                    fullWidth: true,
+                    disabled: true,
+                    className: 'sc03-btn-left',
+                    testId: 'btn-belum-dikirim-' + c.id
+                  }) +
+                '</div>'
+            });
+          }
+
           return ui.Card({
             tag: 'article',
             clickable: true,
+            className: 'player-card-pl01',
             content:
-              '<div class="flex-between">' +
-                '<div class="player-card-head">' +
-                  ui.PlayerAvatar(c, { size: 'md' }) +
-                  '<div class="flex-col-sm">' +
-                    '<div class="text-body-semibold">' + c.nama + '</div>' +
-                    '<div class="text-body-small text-muted">' + c.timTerakhir + ' · Posisi: ' + (c.posisi || '-') + '</div>' +
-                  '</div>' +
+              ui.PlayerAvatar(c, { size: 'banner' }) +
+              '<div class="player-card-body">' +
+                '<div class="flex-col-sm">' +
+                  '<div class="text-body-semibold">' + c.nama + '</div>' +
+                  '<div class="text-body-small-semibold">' + c.timTerakhir + '</div>' +
+                  '<div class="text-body-small text-muted">Posisi: ' + (c.posisi || '-') + '</div>' +
                 '</div>' +
                 ui.Button({
-                  label: 'Bandingkan',
-                  variant: 'primary',
-                  size: 'S',
+                  label: '<span>Bandingkan</span><span>→</span>',
+                  variant: 'secondary',
+                  size: 'M',
+                  fullWidth: true,
+                  className: 'btn-between',
+                  testId: 'btn-bandingkan-' + c.id,
                   attrs: { 'data-sc03-calon': c.id },
                   track: 'SC03 Pilih Calon ' + c.nama
                 }) +
@@ -59,24 +181,50 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           });
         }).join('') + '</div>';
 
+    var bannerBelumHtml = tampilkanBelumDikirim
+      ? ui.Banner({
+          variant: 'notice',
+          message: '<strong>Laporan calon pemain ini belum dikirim.</strong> Pilih calon pemain lain.'
+        })
+      : '';
+
+    var jumlahTampilAkhir = Math.min(mulai + state.perHalCalon, totalTerkirim);
+
     container.innerHTML =
       '<div class="page-header">' +
         '<div class="page-header-copy">' +
-          '<h1 class="page-title text-h2">Bandingkan Calon Pemain</h1>' +
+          '<h1 class="page-title text-h3">Bandingkan Calon Pemain</h1>' +
           '<p class="page-subtitle text-body-small">Pilih calon pemain yang akan dibandingkan dengan pemain tim. Hanya calon yang laporannya sudah dikirim yang bisa dipilih.</p>' +
         '</div>' +
       '</div>' +
 
-      '<div class="section-heading text-overline">Calon Pemain</div>' +
-      listHtml +
+      bannerBelumHtml +
 
-      (total > 0 ? ui.Pagination({
-        page: state.halCalon,
-        totalPages: totalHal,
-        infoText: 'Menampilkan ' + (mulai + 1) + '–' + (mulai + potong.length) + ' dari ' + total + ' calon pemain yang laporannya sudah dikirim',
-        prevId: 'sc03-prev',
-        nextId: 'sc03-next'
-      }) : '');
+      ui.Card({
+        className: 'sc03-outer-panel',
+        content:
+          '<div class="text-body-small-semibold">Calon Pemain</div>' +
+          kartuHtml
+      }) +
+
+      (totalTerkirim > 0
+        ? '<div class="pagination-bottom">' +
+            ui.Pagination({
+              page: state.halCalon,
+              totalPages: totalHal,
+              infoText: 'Menampilkan ' + (mulai + 1) + '–' + jumlahTampilAkhir + ' dari ' + totalTerkirim + ' calon pemain yang laporannya sudah dikirim',
+              prevId: 'sc03-prev',
+              nextId: 'sc03-next'
+            }) +
+          '</div>'
+        : '');
+
+    var btnTugas = document.getElementById('sc03-ke-tugas');
+    if (btnTugas) {
+      btnTugas.addEventListener('click', function () {
+        window.Spiritz.navigate('sc02-daftar');
+      });
+    }
 
     container.querySelectorAll('[data-sc03-calon]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -92,22 +240,21 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     container.querySelectorAll('[data-page]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         state.halCalon = parseInt(btn.getAttribute('data-page'), 10);
-        renderPilihCalon(container);
+        renderPilihCalon(container, params);
       });
     });
     var prevBtn = document.getElementById('sc03-prev');
     if (prevBtn) prevBtn.addEventListener('click', function () {
-      if (state.halCalon > 1) { state.halCalon -= 1; renderPilihCalon(container); }
+      if (state.halCalon > 1) { state.halCalon -= 1; renderPilihCalon(container, params); }
     });
     var nextBtn = document.getElementById('sc03-next');
     if (nextBtn) nextBtn.addEventListener('click', function () {
-      if (state.halCalon < totalHal) { state.halCalon += 1; renderPilihCalon(container); }
+      if (state.halCalon < totalHal) { state.halCalon += 1; renderPilihCalon(container, params); }
     });
   }
 
-  // SC03 — Langkah 2: Pilih 1 sampai 4 Pemain Tim (maksimal 5 kolom)
+  // SC03 — Layar 3 & 4: Pilih 1 sampai 4 Pemain Tim (Grid 5x3, Maksimal 5 Kolom)
   function renderPilihTim(container, params) {
-    var utils = window.Spiritz.utils;
     var ui = window.Spiritz.ui;
     if (params && params.calonId && params.calonId !== state.calonId) {
       state.calonId = params.calonId;
@@ -115,101 +262,126 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     }
 
     var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
+
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    if (gagalDimuat) {
+      renderGagalDimuat(
+        container,
+        'Pilih Pemain Tim',
+        'Pilih satu atau lebih pemain tim untuk dibandingkan dengan calon pemain.',
+        '‹ Pilih Calon Pemain',
+        'sc03-pilih-calon',
+        {},
+        'sc03-pilih-tim',
+        { calonId: calon.id }
+      );
+      return;
+    }
+
+    // Jika laporan calon belum dikirim, arahkan kembali ke Layar 2 dengan banner peringatan
+    if (calon.statusLaporan !== 'terkirim') {
+      window.Spiritz.navigate('sc03-pilih-calon', { belumDikirim: calon.id }, { replace: true });
+      return;
+    }
+
     var batasPenuh = state.pilihanIds.length >= 4;
 
-    var daftar = window.Spiritz.data.pemainTim.slice();
-    var kata = state.cariTim.trim().toLowerCase();
-    if (kata) {
-      daftar = daftar.filter(function (p) { return p.nama.toLowerCase().indexOf(kata) !== -1; });
-    }
-    if (state.posisiTim !== 'Semua') {
-      daftar = daftar.filter(function (p) { return p.posisi === state.posisiTim; });
-    }
-
-    var opsiPos = POSISI_LIST.map(function (pos) {
-      return { value: pos, label: pos === 'Semua' ? 'Semua Posisi' : pos };
+    var daftarTim = window.Spiritz.data.pemainTim.slice().sort(function (a, b) {
+      return a.nama.localeCompare(b.nama, 'id');
     });
 
-    var kartuHtml = daftar.map(function (p) {
+    var kartuHtml = daftarTim.map(function (p) {
       var terpilih = state.pilihanIds.indexOf(p.id) !== -1;
-      return ui.Card({
-        tag: 'article',
-        clickable: true,
-        className: 'player-card' + (terpilih ? ' is-selected' : ''),
-        content:
-          '<div class="player-card-head">' +
-            ui.PlayerAvatar(p, { size: 'md' }) +
-            '<div class="flex-col-sm">' +
-              '<div class="text-body-semibold">' + p.nama + '</div>' +
-              '<div class="text-body-small text-muted">Posisi: ' + p.posisi + '</div>' +
-            '</div>' +
+      var terkunci = !terpilih && batasPenuh;
+      var cardCls = 'sc03-pick-card' + (terpilih ? ' is-selected' : '') + (terkunci ? ' is-dimmed' : '');
+
+      return (
+        '<button type="button" class="' + cardCls + '" data-toggle-sc03="' + p.id + '" data-testid="card-pemain-' + p.id + '" data-track="SC03 ' + (terpilih ? 'Batal Pilih ' : 'Pilih ') + p.nama + '"' + (terkunci ? ' disabled aria-disabled="true"' : '') + ' aria-pressed="' + (terpilih ? 'true' : 'false') + '">' +
+          '<div class="sc03-banner-wrap">' +
+            ui.PlayerAvatar(p, { size: 'banner' }) +
+            '<span class="sc03-check-badge text-caption-semibold' + (terpilih ? ' is-checked' : '') + '" aria-hidden="true">' + (terpilih ? '✓' : '') + '</span>' +
           '</div>' +
-          (terpilih
-            ? ui.Button({ label: '✓ Dipilih', variant: 'primary', size: 'S', fullWidth: true, attrs: { 'data-toggle-sc03': p.id }, track: 'SC03 Batal Pilih ' + p.nama })
-            : ui.Button({ label: 'Pilih untuk dibandingkan', variant: 'secondary', size: 'S', fullWidth: true, disabled: batasPenuh, attrs: { 'data-toggle-sc03': p.id }, track: 'SC03 Pilih ' + p.nama }))
-      });
+          '<div class="sc03-pick-body">' +
+            '<div class="text-body-small-semibold">' + p.nama + '</div>' +
+            '<div class="text-caption text-muted">Posisi: ' + p.posisi + '</div>' +
+          '</div>' +
+        '</button>'
+      );
     }).join('');
 
     var labelTombol = state.pilihanIds.length > 0
       ? 'Bandingkan ' + state.pilihanIds.length + ' Pemain'
-      : 'Bandingkan';
+      : 'Pilih 1 pemain tim';
+
+    var pillCls = 'sc03-count-pill text-caption-semibold' + (batasPenuh ? ' is-full' : '');
 
     container.innerHTML =
-      '<button type="button" class="page-back text-body-small-semibold" id="sc03-ke-calon">‹ Pilih Calon Pemain</button>' +
-
-      '<div class="page-header">' +
+      '<div class="pl03-top-block">' +
+        ui.Button({
+          label: '‹ Pilih Calon Pemain',
+          variant: 'secondary',
+          size: 'M',
+          id: 'sc03-ke-calon',
+          testId: 'btn-pilih-calon',
+          track: 'SC03 Kembali ke Pilih Calon'
+        }) +
         '<div class="page-header-copy">' +
-          '<h1 class="page-title text-h2">Pilih Pemain Tim</h1>' +
-          '<p class="page-subtitle text-body-small">Pilih 1 sampai 4 pemain tim. Maksimal 5 pemain dibandingkan sekaligus (1 calon dan 4 pemain tim) supaya tabel tetap mudah dibaca.</p>' +
-        '</div>' +
-        '<div class="page-actions">' +
-          ui.Chip({ label: state.pilihanIds.length + ' dari 4 dipilih', variant: 'accent' }) +
-          ui.Button({ label: labelTombol, variant: 'primary', size: 'M', id: 'sc03-mulai-banding', disabled: state.pilihanIds.length < 1, track: 'SC03 Bandingkan' }) +
+          '<h1 class="page-title text-h3">Pilih Pemain Tim</h1>' +
+          '<p class="page-subtitle text-body-small">Pilih satu atau lebih pemain tim untuk dibandingkan dengan calon pemain.</p>' +
         '</div>' +
       '</div>' +
 
       ui.Card({
-        accent: true,
+        className: 'sc03-calon-summary',
         content:
           '<div class="player-card-head">' +
             ui.PlayerAvatar(calon, { size: 'md' }) +
             '<div class="flex-col-sm">' +
-              '<div>' + ui.Chip({ label: 'Calon pemain yang dibandingkan', variant: 'accent' }) + '</div>' +
-              '<div class="text-body-semibold">' + calon.nama + '</div>' +
-              '<div class="text-body-small text-muted">' + calon.timTerakhir + ' · Posisi: ' + (calon.posisi || '-') + '</div>' +
+              '<div class="text-caption text-muted">Calon pemain yang dibandingkan</div>' +
+              '<div class="text-body-small-semibold">' + calon.nama + '</div>' +
+              '<div class="text-body-small"><strong>' + calon.timTerakhir + '</strong> <span class="text-muted">· Posisi: ' + (calon.posisi || '-') + '</span></div>' +
             '</div>' +
           '</div>'
       }) +
 
       (batasPenuh
-        ? ui.Banner({ message: 'Batas 4 pemain tim tercapai. Lepas satu pemain untuk memilih pemain lain.', variant: 'accent' })
+        ? ui.Banner({
+            variant: 'notice',
+            message: '<strong>Batas 4 pemain tim tercapai.</strong> Lepas satu pemain untuk memilih pemain lain.'
+          })
         : '') +
 
-      '<div class="filter-bar">' +
-        ui.Input({ id: 'sc03-cari-tim', label: 'Cari nama pemain tim', type: 'search', placeholder: 'Cari nama pemain tim', value: state.cariTim, grow: true }) +
-        ui.Input({ id: 'sc03-pos-tim', label: 'Posisi', as: 'select', options: opsiPos, value: state.posisiTim, fixedWidth: true }) +
-      '</div>' +
-
-      '<div class="flex-grid-3">' + kartuHtml + '</div>';
+      ui.Card({
+        className: 'sc03-outer-panel',
+        content:
+          '<div class="sc03-pick-header">' +
+            '<div class="flex-col-sm">' +
+              '<div class="sc03-pick-title-row">' +
+                '<span class="text-body-small-semibold">Pemain Tim</span>' +
+                '<span class="' + pillCls + '">' + state.pilihanIds.length + ' dari 4 dipilih</span>' +
+              '</div>' +
+              '<div class="text-caption text-muted">Pilih 1 sampai 4 pemain tim. Maksimal 5 pemain dibandingkan sekaligus (1 calon dan 4 pemain tim) supaya tabel tetap mudah dibaca.</div>' +
+            '</div>' +
+            ui.Button({
+              label: labelTombol,
+              variant: 'primary',
+              size: 'M',
+              id: 'sc03-mulai-banding',
+              testId: 'btn-bandingkan-pemain',
+              disabled: state.pilihanIds.length < 1,
+              track: 'SC03 Bandingkan'
+            }) +
+          '</div>' +
+          '<div class="sc03-pick-grid">' + kartuHtml + '</div>'
+      });
 
     document.getElementById('sc03-ke-calon').addEventListener('click', function () {
       window.Spiritz.navigate('sc03-pilih-calon');
     });
 
     document.getElementById('sc03-mulai-banding').addEventListener('click', function () {
+      if (state.pilihanIds.length < 1) return;
       window.Spiritz.navigate('sc03-hasil', { calonId: calon.id });
-    });
-
-    document.getElementById('sc03-cari-tim').addEventListener('input', function (e) {
-      state.cariTim = e.target.value;
-      renderPilihTim(container);
-      var f = document.getElementById('sc03-cari-tim');
-      if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
-    });
-
-    document.getElementById('sc03-pos-tim').addEventListener('change', function (e) {
-      state.posisiTim = e.target.value;
-      renderPilihTim(container);
     });
 
     container.querySelectorAll('[data-toggle-sc03]').forEach(function (btn) {
@@ -218,55 +390,107 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         var idx = state.pilihanIds.indexOf(pid);
         if (idx !== -1) {
           state.pilihanIds.splice(idx, 1);
+          renderPilihTim(container, params);
         } else if (state.pilihanIds.length < 4) {
           state.pilihanIds.push(pid);
+          renderPilihTim(container, params);
         }
-        renderPilihTim(container);
       });
     });
   }
 
-  // SC03 — Langkah 3: Hasil Perbandingan (1 Calon + 1–4 Pemain Tim)
-  function renderHasil(container) {
+  // SC03 — Layar 5, 6, 7: Hasil Perbandingan (1 Calon + 1–4 Pemain Tim)
+  function renderHasil(container, params) {
     var ui = window.Spiritz.ui;
-    var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
-    var pembanding = state.pilihanIds.map(function (id) {
-      return window.Spiritz.data.pemainTim.find(function (p) { return p.id === id; });
-    }).filter(Boolean);
+    if (params && params.calonId) {
+      state.calonId = params.calonId;
+    }
 
-    if (pembanding.length === 0) {
-      window.Spiritz.navigate('sc03-pilih-tim', { calonId: calon.id });
+    var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
+
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    if (gagalDimuat) {
+      renderGagalDimuat(
+        container,
+        'Hasil Perbandingan',
+        'Profil dan statistik umum calon pemain dan pemain tim yang dipilih.',
+        '‹ Pilih Pemain Tim',
+        'sc03-pilih-tim',
+        { calonId: calon.id },
+        'sc03-hasil',
+        { calonId: calon.id }
+      );
       return;
     }
 
+    if (calon.statusLaporan !== 'terkirim') {
+      window.Spiritz.navigate('sc03-pilih-calon', { belumDikirim: calon.id }, { replace: true });
+      return;
+    }
+
+    var semuaTim = window.Spiritz.data.pemainTim;
+    var pembanding = state.pilihanIds.map(function (id) {
+      return semuaTim.find(function (p) { return p.id === id; });
+    }).filter(Boolean);
+
+    if (pembanding.length === 0) {
+      window.Spiritz.navigate('sc03-pilih-tim', { calonId: calon.id }, { replace: true });
+      return;
+    }
+
+    // Minimal 1 pemain tim tetap ada: tombol Keluarkan tampil hanya jika pembanding > 1
+    var bisaKeluarkan = pembanding.length > 1;
+
     var daftarKolom = [Object.assign({}, calon, { adalahCalon: true, bisaDikeluarkan: false })].concat(
       pembanding.map(function (p) {
-        return Object.assign({}, p, { bisaDikeluarkan: true });
+        return Object.assign({}, p, { bisaDikeluarkan: bisaKeluarkan });
       })
     );
 
-    var adaKosong = daftarKolom.some(function (k) {
-      return window.Spiritz.utils.hitungStatUmum(k.riwayatLaga).jumlahLaga === 0;
-    });
-
     container.innerHTML =
-      '<button type="button" class="page-back text-body-small-semibold" id="sc03-hasil-kembali">‹ Pilih Pemain Tim</button>' +
-
-      '<div class="page-header">' +
+      '<div class="pl03-top-block">' +
+        ui.Button({
+          label: '‹ Pilih Pemain Tim',
+          variant: 'secondary',
+          size: 'M',
+          id: 'sc03-hasil-kembali',
+          testId: 'btn-kembali-pilih-tim',
+          track: 'SC03 Kembali ke Pilih Pemain Tim'
+        }) +
         '<div class="page-header-copy">' +
-          '<h1 class="page-title text-h2">Hasil Perbandingan</h1>' +
-          '<p class="page-subtitle text-body-small">Profil dan statistik umum 1 calon pemain dan ' + pembanding.length + ' pemain tim yang dipilih.</p>' +
-        '</div>' +
-        '<div class="page-actions">' +
-          ui.Button({ label: 'Lanjut ke Rekomendasi', variant: 'primary', size: 'M', id: 'sc03-ke-rekom', track: 'SC03 Lanjut ke Rekomendasi' }) +
-          ui.Button({ label: 'Ubah Pemain Tim', variant: 'secondary', size: 'M', id: 'sc03-ubah-tim' }) +
-          ui.Button({ label: 'Kembali ke Bandingkan Calon Pemain', variant: 'secondary', size: 'M', id: 'sc03-ke-awal' }) +
+          '<h1 class="page-title text-h3">Hasil Perbandingan</h1>' +
+          '<p class="page-subtitle text-body-small">Profil dan statistik umum calon pemain dan pemain tim yang dipilih.</p>' +
         '</div>' +
       '</div>' +
 
-      (adaKosong ? ui.Banner({ message: 'Sebagian pemain belum memiliki data pertandingan, sehingga kolom statistiknya tampil "-".', variant: 'accent' }) : '') +
+      '<div class="sc03-action-row">' +
+        ui.Button({
+          label: 'Lanjut ke Rekomendasi',
+          variant: 'primary',
+          size: 'M',
+          id: 'sc03-ke-rekom',
+          testId: 'btn-lanjut-rekomendasi',
+          track: 'SC03 Lanjut ke Rekomendasi'
+        }) +
+        ui.Button({
+          label: 'Ubah Pemain Tim',
+          variant: 'secondary',
+          size: 'M',
+          id: 'sc03-ubah-tim',
+          testId: 'btn-ubah-pemain-tim',
+          track: 'SC03 Ubah Pemain Tim'
+        }) +
+        ui.Button({
+          label: 'Kembali ke Bandingkan Calon Pemain',
+          variant: 'secondary',
+          size: 'M',
+          id: 'sc03-ke-awal',
+          testId: 'btn-kembali-bandingkan',
+          track: 'SC03 Kembali ke Bandingkan Calon Pemain'
+        }) +
+      '</div>' +
 
-      window.Spiritz.renderTabelPerbandingan(daftarKolom, { tampilkanTimTerakhir: true });
+      window.Spiritz.renderTabelPerbandingan(daftarKolom, { mode: 'sc03', tampilkanTimTerakhir: true });
 
     document.getElementById('sc03-hasil-kembali').addEventListener('click', function () {
       window.Spiritz.navigate('sc03-pilih-tim', { calonId: calon.id });
@@ -284,12 +508,27 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     container.querySelectorAll('[data-keluarkan]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var pid = btn.getAttribute('data-keluarkan');
+        if (state.pilihanIds.length <= 1) return;
+        var idxLama = state.pilihanIds.indexOf(pid);
+        var target = semuaTim.find(function (p) { return p.id === pid; });
+        var namaKeluar = target ? target.nama : 'Pemain';
+
         state.pilihanIds = state.pilihanIds.filter(function (id) { return id !== pid; });
-        if (state.pilihanIds.length === 0) {
-          window.Spiritz.navigate('sc03-pilih-tim', { calonId: calon.id });
-        } else {
-          renderHasil(container);
-        }
+        renderHasil(container, params);
+        ui.Toast.show(namaKeluar + ' dikeluarkan dari perbandingan.', {
+          variant: 'orange',
+          centered: true,
+          hideIcon: true,
+          durationMs: 6000,
+          actionLabel: 'Urungkan',
+          onAction: function () {
+            if (state.pilihanIds.indexOf(pid) === -1 && state.pilihanIds.length < 4) {
+              var pos = Math.min(Math.max(0, idxLama), state.pilihanIds.length);
+              state.pilihanIds.splice(pos, 0, pid);
+              renderHasil(container, params);
+            }
+          }
+        });
       });
     });
   }
@@ -297,8 +536,8 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   window.Spiritz.pages.sc03 = {
     render: function (container, route, params) {
       if (route === 'sc03-pilih-tim') renderPilihTim(container, params);
-      else if (route === 'sc03-hasil') renderHasil(container);
-      else renderPilihCalon(container);
+      else if (route === 'sc03-hasil') renderHasil(container, params);
+      else renderPilihCalon(container, params);
     }
   };
 })();

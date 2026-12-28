@@ -9,7 +9,7 @@ window.Spiritz = window.Spiritz || {};
 window.Spiritz.pages = window.Spiritz.pages || {};
 
 (function () {
-  var stateDaftar = { cari: '', jenis: 'Semua' };
+  var stateDaftar = { cari: '', jenis: 'Semua', halaman: 1, perHalaman: 7 };
   var stateHasil = { matchId: 'm1', tab: 'sendiri' };
 
   var wiz = {
@@ -91,9 +91,15 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       daftar = daftar.filter(function (m) { return m.jenis === stateDaftar.jenis; });
     }
 
-    var barisHtml = daftar.length === 0
+    var total = daftar.length;
+    var totalHal = Math.max(1, Math.ceil(total / stateDaftar.perHalaman));
+    if (stateDaftar.halaman > totalHal) stateDaftar.halaman = totalHal;
+    var mulai = (stateDaftar.halaman - 1) * stateDaftar.perHalaman;
+    var potong = daftar.slice(mulai, mulai + stateDaftar.perHalaman);
+
+    var barisHtml = potong.length === 0
       ? '<tr><td colspan="6" class="empty-cell">Tidak ada pertandingan yang cocok dengan filter.</td></tr>'
-      : daftar.map(function (m) {
+      : potong.map(function (m) {
           return (
             '<tr>' +
               '<td>' + utils.formatTanggal(m.tanggal, true) + '</td>' +
@@ -142,7 +148,19 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       ui.Table({
         headHtml: '<tr><th>Tanggal</th><th>Lawan</th><th>Tempat</th><th>Jenis</th><th>Status</th><th class="action-col">Aksi</th></tr>',
         bodyHtml: barisHtml
-      });
+      }) +
+
+      (total > 0
+        ? '<div class="pagination-bottom">' +
+            ui.Pagination({
+              page: stateDaftar.halaman,
+              totalPages: totalHal,
+              infoText: 'Menampilkan ' + (mulai + 1) + '–' + (mulai + potong.length) + ' dari ' + total + ' pertandingan',
+              prevId: 'st01-prev',
+              nextId: 'st01-next'
+            }) +
+          '</div>'
+        : '');
 
     document.getElementById('st01-btn-baru').addEventListener('click', function () {
       inisialisasiWizardBaru();
@@ -151,6 +169,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     document.getElementById('st01-cari').addEventListener('input', function (e) {
       stateDaftar.cari = e.target.value;
+      stateDaftar.halaman = 1;
       renderDaftar(container);
       var f = document.getElementById('st01-cari');
       if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
@@ -158,8 +177,36 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     document.getElementById('st01-jenis').addEventListener('change', function (e) {
       stateDaftar.jenis = e.target.value;
+      stateDaftar.halaman = 1;
       renderDaftar(container);
     });
+
+    container.querySelectorAll('[data-page]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        stateDaftar.halaman = parseInt(btn.getAttribute('data-page'), 10);
+        renderDaftar(container);
+      });
+    });
+
+    var prevBtn = document.getElementById('st01-prev');
+    if (prevBtn) {
+      prevBtn.addEventListener('click', function () {
+        if (stateDaftar.halaman > 1) {
+          stateDaftar.halaman -= 1;
+          renderDaftar(container);
+        }
+      });
+    }
+
+    var nextBtn = document.getElementById('st01-next');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        if (stateDaftar.halaman < totalHal) {
+          stateDaftar.halaman += 1;
+          renderDaftar(container);
+        }
+      });
+    }
 
     container.querySelectorAll('[data-lihat-hasil]').forEach(function (btn) {
       btn.addEventListener('click', function () {

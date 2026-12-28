@@ -387,6 +387,7 @@ window.Spiritz = window.Spiritz || {};
       var o = opts || {};
       var classes = ['toast', 'text-body-small-semibold'];
       if (o.variant === 'neutral') classes.push('toast-neutral');
+      if (o.variant === 'orange') classes.push('toast-orange');
       if (o.block !== false) classes.push('toast-block');
       if (o.floating) classes.push('toast-floating');
       var iconHtml = o.hideIcon ? '' : '<span class="msg-icon">' + ICONS.check + '</span>';
@@ -449,20 +450,23 @@ window.Spiritz = window.Spiritz || {};
   };
 
   // =========================================================
-  // 9. BANNER (Gagal: Red 50/Red 600; Berhasil: Green 50/Green 800; Info: White 300/Neutral 950; Accent: Orange 50/Orange 800)
+  // 9. BANNER (Gagal: Red 50/Red 600; Berhasil: Green 50/Green 800; Info: White 300/Neutral 950; Accent: Orange 50/Orange 800; Notice: White 50/border White 900/ikon Orange 700)
   // =========================================================
   function Banner(opts) {
     var o = typeof opts === 'string' ? { message: opts } : (opts || {});
     var isInfo = o.variant === 'info';
     var isSuccess = o.variant === 'success';
+    var isNotice = o.variant === 'notice';
     var variantCls = isInfo ? 'banner-info'
       : (isSuccess ? 'banner-success'
-      : (o.variant === 'accent' ? 'banner-accent' : 'banner-error'));
+      : (isNotice ? 'banner-notice'
+      : (o.variant === 'accent' ? 'banner-accent' : 'banner-error')));
+    var textCls = isNotice ? 'text-body-small' : 'text-body-small-semibold';
     var iconHtml = isInfo
       ? ''
       : '<span class="msg-icon">' + (isSuccess ? ICONS.check : ICONS.warning) + '</span>';
     return (
-      '<div class="banner ' + variantCls + ' text-body-small-semibold" role="alert">' +
+      '<div class="banner ' + variantCls + ' ' + textCls + '" role="alert">' +
         iconHtml +
         '<span>' + (o.message || '') + '</span>' +
       '</div>'
@@ -619,17 +623,30 @@ window.Spiritz = window.Spiritz || {};
     var o = opts || {};
     var page = o.page || 1;
     var totalPages = o.totalPages || 1;
-    var pageButtons = '';
-    for (var i = 1; i <= totalPages; i++) {
-      pageButtons += Button({
-        label: String(i),
-        variant: i === page ? 'primary' : 'secondary',
+    var items = [];
+    if (totalPages <= 5) {
+      for (var i = 1; i <= totalPages; i++) items.push(i);
+    } else if (page <= 3) {
+      items = [1, 2, 3, '...', totalPages];
+    } else if (page >= totalPages - 2) {
+      items = [1, '...', totalPages - 2, totalPages - 1, totalPages];
+    } else {
+      items = [1, '...', page - 1, page, page + 1, '...', totalPages];
+    }
+
+    var pageButtons = items.map(function (it) {
+      if (it === '...') {
+        return '<span class="pagination-ellipsis text-body-small text-muted" aria-hidden="true">…</span>';
+      }
+      return Button({
+        label: String(it),
+        variant: it === page ? 'primary' : 'secondary',
         size: 'M',
         className: 'pagination-page-btn',
-        testId: 'page-' + i,
-        attrs: o.pageAttr ? (function () { var a = {}; a[o.pageAttr] = i; return a; })() : { 'data-page': i }
+        testId: 'page-' + it,
+        attrs: o.pageAttr ? (function () { var a = {}; a[o.pageAttr] = it; return a; })() : { 'data-page': it }
       });
-    }
+    }).join('');
     return (
       '<div class="pagination-bar">' +
         '<div class="text-body-small text-muted">' + (o.infoText || '') + '</div>' +

@@ -24,6 +24,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var utils = window.Spiritz.utils;
     var ui = window.Spiritz.ui;
     var tampilkanTimTerakhir = Boolean(opsi && opsi.tampilkanTimTerakhir);
+    var modeSc03 = Boolean(opsi && opsi.mode === 'sc03');
 
     var kolomData = daftarKolom.map(function (item) {
       var stat = utils.hitungStatUmum(item.riwayatLaga);
@@ -31,15 +32,18 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     });
 
     function selKosong() {
-      return '<span class="text-body-small text-subtle">Belum ada data</span>';
+      return modeSc03
+        ? '<span class="sc03-empty-stat text-body-small">Belum ada data</span>'
+        : '<span class="text-body-small text-subtle">Belum ada data</span>';
     }
 
     function barisKelompok(kelompok, daftarBaris) {
       return daftarBaris.map(function (b, idxBaris) {
         var selKolom = kolomData.map(function (kd) {
           var isi = b.render(kd.item, kd.stat);
-          var calonCls = kd.item.adalahCalon ? ' pl04-col-calon' : '';
-          return '<td class="pl04-compare-val' + calonCls + ' text-body-small">' + isi + '</td>';
+          var calonCls = (!modeSc03 && kd.item.adalahCalon) ? ' pl04-col-calon' : '';
+          var alignCls = modeSc03 ? ' sc03-compare-val' : ' pl04-compare-val';
+          return '<td class="' + alignCls.trim() + calonCls + ' text-body-small">' + isi + '</td>';
         }).join('');
 
         return (
@@ -56,9 +60,6 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     var headerKolom = kolomData.map(function (kd) {
       var it = kd.item;
-      var labelCalon = it.adalahCalon
-        ? '<div class="pl04-calon-tag text-caption-semibold">Calon Pemain</div>'
-        : '';
       var tombolKeluarkan = it.bisaDikeluarkan
         ? '<div class="pl04-remove-wrap">' +
             ui.Button({
@@ -70,6 +71,22 @@ window.Spiritz.pages = window.Spiritz.pages || {};
               track: 'Keluarkan ' + it.nama
             }) +
           '</div>'
+        : '';
+
+      if (modeSc03) {
+        return (
+          '<th class="pl04-th-player sc03-th-player">' +
+            '<div class="sc03-th-player-inner">' +
+              '<div class="text-overline text-muted">' + (it.adalahCalon ? 'CALON PEMAIN' : 'PEMAIN TIM') + '</div>' +
+              '<div class="text-body-small-semibold">' + it.nama + '</div>' +
+              tombolKeluarkan +
+            '</div>' +
+          '</th>'
+        );
+      }
+
+      var labelCalon = it.adalahCalon
+        ? '<div class="pl04-calon-tag text-caption-semibold">Calon Pemain</div>'
         : '';
 
       return (
@@ -88,24 +105,40 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       {
         label: 'Foto',
         render: function (p) {
-          return '<div class="pl04-photo-cell">' + ui.PlayerAvatar(p, { size: 'square' }) + '</div>';
+          return '<div class="' + (modeSc03 ? 'sc03-photo-cell' : 'pl04-photo-cell') + '">' + ui.PlayerAvatar(p, { size: 'square' }) + '</div>';
         }
       },
-      { label: 'Posisi', render: function (p) { return '<strong>' + (p.posisi || '-') + '</strong>'; } },
-      { label: 'Nama', render: function (p) { return '<strong>' + p.nama + '</strong>'; } }
+      { label: 'Posisi', render: function (p) { return '<strong>' + (p.posisi || '-') + '</strong>'; } }
     ];
+    if (!modeSc03) {
+      barisIdentitas.push({ label: 'Nama', render: function (p) { return '<strong>' + p.nama + '</strong>'; } });
+    }
     if (tampilkanTimTerakhir) {
       barisIdentitas.push({
         label: 'Tim Terakhir',
         render: function (p) { return p.timTerakhir ? '<strong>' + p.timTerakhir + '</strong>' : '-'; }
       });
     }
-    barisIdentitas.push({ label: 'Jenis Kelamin', render: function (p) { return p.jenisKelamin || '-'; } });
+    barisIdentitas.push({
+      label: 'Jenis Kelamin',
+      render: function (p) { return modeSc03 ? '<strong>' + (p.jenisKelamin || '-') + '</strong>' : (p.jenisKelamin || '-'); }
+    });
+
+    var pemainKosong = kolomData.filter(function (kd) {
+      return kd.stat.jumlahLaga === 0;
+    }).map(function (kd) { return kd.item.nama; });
+
+    var catatanKosongHtml = (modeSc03 && pemainKosong.length > 0)
+      ? '<div class="sc03-table-note text-caption text-muted">' +
+          pemainKosong.join(', ') + ' belum pernah bermain, jadi statistik umumnya diberi keterangan "Belum ada data".' +
+        '</div>'
+      : '';
 
     return (
-      '<div class="pl04-table-card">' +
+      '<div class="pl04-table-card' + (modeSc03 ? ' sc03-table-card' : '') + '">' +
+        catatanKosongHtml +
         '<div class="pl04-table-scroll">' +
-          '<table class="pl04-compare-table">' +
+          '<table class="pl04-compare-table' + (modeSc03 ? ' sc03-compare-table' : '') + '">' +
             '<thead>' +
               '<tr>' +
                 '<th class="text-caption-semibold">Kelompok</th>' +
@@ -125,15 +158,21 @@ window.Spiritz.pages = window.Spiritz.pages || {};
                 { label: 'Tinggi Loncatan Maksimal', render: function (p) { return p.loncatanMaks ? p.loncatanMaks + ' cm' : '-'; } }
               ]) +
               barisKelompok('Ringkasan Bermain', [
-                { label: 'Jumlah Pertandingan Dimainkan', render: function (p, s) { return s.jumlahLaga > 0 ? '<strong>' + s.jumlahLaga + '</strong>' : selKosong(); } }
+                {
+                  label: 'Jumlah Pertandingan Dimainkan',
+                  render: function (p, s) {
+                    if (modeSc03) return '<strong>' + s.jumlahLaga + '</strong>';
+                    return s.jumlahLaga > 0 ? '<strong>' + s.jumlahLaga + '</strong>' : selKosong();
+                  }
+                }
               ]) +
               barisKelompok('Statistik Utama', [
                 { label: 'PPG - Poin per pertandingan', render: function (p, s) { return s.jumlahLaga > 0 ? '<strong>' + utils.formatAngka(s.ppg, 1) + '</strong>' : selKosong(); } },
-                { label: 'RPG - Rebound per pertandingan', render: function (p, s) { return s.jumlahLaga > 0 ? utils.formatAngka(s.rpg, 1) : selKosong(); } },
-                { label: 'APG - Assist per pertandingan', render: function (p, s) { return s.jumlahLaga > 0 ? utils.formatAngka(s.apg, 1) : selKosong(); } },
-                { label: 'BPG - Block per pertandingan', render: function (p, s) { return s.jumlahLaga > 0 ? utils.formatAngka(s.bpg, 1) : selKosong(); } },
-                { label: 'SPG - Steal per pertandingan', render: function (p, s) { return s.jumlahLaga > 0 ? utils.formatAngka(s.spg, 1) : selKosong(); } },
-                { label: 'TPG - Turnover per pertandingan', render: function (p, s) { return s.jumlahLaga > 0 ? utils.formatAngka(s.tpg, 1) : selKosong(); } }
+                { label: 'RPG - Rebound per pertandingan', render: function (p, s) { return s.jumlahLaga > 0 ? (modeSc03 ? '<strong>' + utils.formatAngka(s.rpg, 1) + '</strong>' : utils.formatAngka(s.rpg, 1)) : selKosong(); } },
+                { label: 'APG - Assist per pertandingan', render: function (p, s) { return s.jumlahLaga > 0 ? (modeSc03 ? '<strong>' + utils.formatAngka(s.apg, 1) + '</strong>' : utils.formatAngka(s.apg, 1)) : selKosong(); } },
+                { label: 'BPG - Block per pertandingan', render: function (p, s) { return s.jumlahLaga > 0 ? (modeSc03 ? '<strong>' + utils.formatAngka(s.bpg, 1) + '</strong>' : utils.formatAngka(s.bpg, 1)) : selKosong(); } },
+                { label: 'SPG - Steal per pertandingan', render: function (p, s) { return s.jumlahLaga > 0 ? (modeSc03 ? '<strong>' + utils.formatAngka(s.spg, 1) + '</strong>' : utils.formatAngka(s.spg, 1)) : selKosong(); } },
+                { label: 'TPG - Turnover per pertandingan', render: function (p, s) { return s.jumlahLaga > 0 ? (modeSc03 ? '<strong>' + utils.formatAngka(s.tpg, 1) + '</strong>' : utils.formatAngka(s.tpg, 1)) : selKosong(); } }
               ]) +
               barisKelompok('Tembakan Lapangan (FG)', [
                 { label: 'FG%', render: function (p, s) { return s.jumlahLaga > 0 ? '<strong>' + utils.formatPersen(s.fg, s.fga, 2) + '</strong>' : selKosong(); } },

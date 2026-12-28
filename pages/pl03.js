@@ -322,15 +322,23 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
         var aksiCell =
           '<td class="pl03-td-aksi">' +
-            '<button type="button" class="pl03-detail-btn text-caption-semibold" data-detail-laga="' + g.idPertandingan + '" data-testid="btn-detail-' + g.idPertandingan + '" data-track="PL03 Detail Laga ' + g.lawan + '">Detail</button>' +
+            ui.Button({
+              label: 'Detail',
+              variant: 'link',
+              testId: 'btn-detail-' + g.idPertandingan,
+              attrs: { 'data-detail-laga': g.idPertandingan },
+              track: 'PL03 Detail Laga ' + g.lawan
+            }) +
           '</td>';
 
+        var rowAttrs = ' class="pl03-row-clickable" data-row-laga="' + g.idPertandingan + '" data-testid="row-laga-' + g.idPertandingan + '"';
+
         if (!g.bermain) {
-          return '<tr>' + infoCell + '<td colspan="15" class="pl03-empty-row-cell text-body-small">Tidak ada statistik</td>' + aksiCell + '</tr>';
+          return '<tr' + rowAttrs + '>' + infoCell + '<td colspan="15" class="pl03-empty-row-cell text-body-small">Tidak ada statistik</td>' + aksiCell + '</tr>';
         }
 
         return (
-          '<tr>' +
+          '<tr' + rowAttrs + '>' +
             infoCell +
             '<td class="pl03-td-num text-body-small">' + utils.hitungPoin(g) + '</td>' +
             '<td class="pl03-td-num text-body-small">' + g.ast + '</td>' +
@@ -593,9 +601,19 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       });
     }
 
-    // Klik Detail -> PL02
+    // Klik baris atau link Detail -> PL02
+    container.querySelectorAll('[data-row-laga]').forEach(function (row) {
+      row.addEventListener('click', function () {
+        window.Spiritz.navigate('pl02', {
+          playerId: pemain.id,
+          matchId: row.getAttribute('data-row-laga')
+        });
+      });
+    });
+
     container.querySelectorAll('[data-detail-laga]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
         window.Spiritz.navigate('pl02', {
           playerId: pemain.id,
           matchId: btn.getAttribute('data-detail-laga')
