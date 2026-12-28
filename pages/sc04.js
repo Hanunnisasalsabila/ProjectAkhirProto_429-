@@ -22,6 +22,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   // SC04 — Langkah 1: Pilih Calon Pemain (hanya yang laporannya sudah dikirim)
   function renderPilihCalon(container) {
     var utils = window.Spiritz.utils;
+    var ui = window.Spiritz.ui;
     var daftar = window.Spiritz.data.calonPemain.filter(function (c) {
       return c.statusLaporan === 'terkirim';
     });
@@ -33,56 +34,55 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var potong = daftar.slice(mulai, mulai + state.perHalCalon);
 
     var listHtml = potong.length === 0
-      ? '<div class="empty-state"><h3>Belum ada calon pemain yang laporannya dikirim</h3><p>Kirim laporan calon pemain terlebih dahulu agar dapat diberi rekomendasi.</p></div>'
-      : '<div style="display:flex;flex-direction:column;gap:12px">' + potong.map(function (c) {
+      ? '<div class="empty-state"><h3 class="text-h4">Belum ada calon pemain yang laporannya dikirim</h3><p class="text-body-small text-muted">Kirim laporan calon pemain terlebih dahulu agar dapat diberi rekomendasi.</p></div>'
+      : '<div class="flex-col">' + potong.map(function (c) {
           var sudah = Boolean(c.rekomendasi);
-          return (
-            '<article class="card" style="padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">' +
-              '<div class="player-card-head">' +
-                '<div class="avatar">' + utils.buatInisial(c.nama) + '</div>' +
-                '<div>' +
-                  '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
-                    '<span class="player-name">' + c.nama + '</span>' +
-                    (sudah
-                      ? '<span class="badge badge-success">Rekomendasi Terkirim · Grade ' + c.rekomendasi.grade + '</span>'
-                      : '<span class="badge badge-warning">Belum diberi rekomendasi</span>') +
+          return ui.Card({
+            tag: 'article',
+            clickable: true,
+            content:
+              '<div class="flex-between">' +
+                '<div class="player-card-head">' +
+                  ui.PlayerAvatar(c, { size: 'md' }) +
+                  '<div class="flex-col-sm">' +
+                    '<div class="flex-row-wrap">' +
+                      '<span class="text-body-semibold">' + c.nama + '</span>' +
+                      (sudah
+                        ? ui.Chip({ label: 'Rekomendasi Terkirim · Grade ' + c.rekomendasi.grade, variant: 'success' })
+                        : ui.Chip({ label: 'Belum diberi rekomendasi', variant: 'default' })) +
+                    '</div>' +
+                    '<div class="text-body-small text-muted">' + c.timTerakhir + ' · Posisi: ' + (c.posisi || '-') + '</div>' +
                   '</div>' +
-                  '<div class="player-meta" style="margin-top:4px">' + c.timTerakhir + ' · Posisi: ' + (c.posisi || '-') + '</div>' +
                 '</div>' +
-              '</div>' +
-              '<button type="button" class="btn ' + (sudah ? 'btn-secondary' : 'btn-primary') + ' btn-sm" data-sc04-pilih="' + c.id + '" data-track="SC04 ' + (sudah ? 'Lihat' : 'Beri') + ' Rekomendasi ' + c.nama + '">' +
-                (sudah ? 'Lihat Rekomendasi' : 'Beri Rekomendasi') +
-              '</button>' +
-            '</article>'
-          );
+                ui.Button({
+                  label: sudah ? 'Lihat Rekomendasi' : 'Beri Rekomendasi',
+                  variant: sudah ? 'secondary' : 'primary',
+                  size: 'S',
+                  attrs: { 'data-sc04-pilih': c.id },
+                  track: 'SC04 ' + (sudah ? 'Lihat' : 'Beri') + ' Rekomendasi ' + c.nama
+                }) +
+              '</div>'
+          });
         }).join('') + '</div>';
-
-    var tombolHal = '';
-    for (var i = 1; i <= totalHal; i++) {
-      tombolHal += '<button type="button" class="page-btn ' + (i === state.halCalon ? 'active' : '') + '" data-page="' + i + '">' + i + '</button>';
-    }
 
     container.innerHTML =
       '<div class="page-header">' +
-        '<div>' +
-          '<h1 class="page-title">Rekomendasi</h1>' +
-          '<p class="page-subtitle">Pilih calon pemain yang akan diberi rekomendasi untuk pelatih. Hanya calon yang laporannya sudah dikirim yang bisa dipilih.</p>' +
+        '<div class="page-header-copy">' +
+          '<h1 class="page-title text-h2">Rekomendasi</h1>' +
+          '<p class="page-subtitle text-body-small">Pilih calon pemain yang akan diberi rekomendasi untuk pelatih. Hanya calon yang laporannya sudah dikirim yang bisa dipilih.</p>' +
         '</div>' +
       '</div>' +
 
-      '<div class="section-heading">Calon Pemain</div>' +
+      '<div class="section-heading text-overline">Calon Pemain</div>' +
       listHtml +
 
-      (total > 0 ? (
-        '<div class="pagination-bar">' +
-          '<div class="pagination-info">Menampilkan ' + (mulai + 1) + '–' + (mulai + potong.length) + ' dari ' + total + ' calon pemain yang laporannya sudah dikirim</div>' +
-          '<div class="pagination-controls">' +
-            '<button type="button" class="page-btn" id="sc04-prev" ' + (state.halCalon <= 1 ? 'disabled' : '') + '>‹ Sebelumnya</button>' +
-            tombolHal +
-            '<button type="button" class="page-btn" id="sc04-next" ' + (state.halCalon >= totalHal ? 'disabled' : '') + '>Berikutnya ›</button>' +
-          '</div>' +
-        '</div>'
-      ) : '');
+      (total > 0 ? ui.Pagination({
+        page: state.halCalon,
+        totalPages: totalHal,
+        infoText: 'Menampilkan ' + (mulai + 1) + '–' + (mulai + potong.length) + ' dari ' + total + ' calon pemain yang laporannya sudah dikirim',
+        prevId: 'sc04-prev',
+        nextId: 'sc04-next'
+      }) : '');
 
     container.querySelectorAll('[data-sc04-pilih]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -115,6 +115,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   // SC04 — Langkah 2: Baca Laporan + Form Beri Rekomendasi (atau Lihat Terkirim)
   function renderForm(container, params) {
     var utils = window.Spiritz.utils;
+    var ui = window.Spiritz.ui;
     if (params && params.calonId && params.calonId !== state.calonId) {
       state.calonId = params.calonId;
       state.gradePilihan = '';
@@ -132,7 +133,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var barisLaga = (calon.riwayatLaga || []).map(function (g, idx) {
       return (
         '<tr>' +
-          '<td><strong>Pertandingan ke-' + (g.nomorLaga || (idx + 1)) + '</strong><div style="font-size:12px;color:var(--text-secondary)">' + utils.formatTanggal(g.tanggal, true) + ' · melawan ' + g.lawan + '</div></td>' +
+          '<td><div class="text-body-small-semibold">Pertandingan ke-' + (g.nomorLaga || (idx + 1)) + '</div><div class="text-caption text-muted">' + utils.formatTanggal(g.tanggal, true) + ' · melawan ' + g.lawan + '</div></td>' +
           '<td>' + g.tempat + ' · ' + g.jenis + '</td>' +
           '<td class="num"><strong>' + utils.hitungPoin(g) + '</strong></td>' +
           '<td class="num">' + g.ast + '</td>' +
@@ -144,23 +145,23 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       );
     }).join('');
 
-    // Bagian bawah: jika rekomendasi sudah dikirim, tampilkan read-only; jika belum, tampilkan form
     var blokRekomendasiHtml = '';
     if (calon.rekomendasi) {
-      blokRekomendasiHtml =
-        '<div class="card" style="background:var(--primary-soft);border-color:var(--primary-border)">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px">' +
-            '<h2 class="card-title" style="margin:0">Rekomendasi yang Dikirim</h2>' +
-            '<span class="badge badge-success">Sudah dikirim ke pelatih</span>' +
+      blokRekomendasiHtml = ui.Card({
+        accent: true,
+        content:
+          '<div class="flex-between">' +
+            '<h2 class="card-title text-h4">Rekomendasi yang Dikirim</h2>' +
+            ui.Chip({ label: 'Sudah dikirim ke pelatih', variant: 'success' }) +
           '</div>' +
-          '<div style="display:flex;align-items:flex-start;gap:16px">' +
-            '<div style="width:52px;height:52px;border-radius:12px;background:var(--primary);color:#fff;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">' + calon.rekomendasi.grade + '</div>' +
-            '<div>' +
-              '<div style="font-size:17px;font-weight:700;margin-bottom:6px">Grade ' + calon.rekomendasi.grade + ' · ' + calon.rekomendasi.label + '</div>' +
-              '<div style="color:var(--text-secondary)"><strong>Catatan:</strong> ' + calon.rekomendasi.catatan + '</div>' +
+          '<div class="flex-row-wrap">' +
+            '<div class="grade-box text-h3">' + calon.rekomendasi.grade + '</div>' +
+            '<div class="flex-1 flex-col-sm">' +
+              '<div class="text-h5">Grade ' + calon.rekomendasi.grade + ' · ' + calon.rekomendasi.label + '</div>' +
+              '<div class="text-body-small text-muted"><strong>Catatan:</strong> ' + calon.rekomendasi.catatan + '</div>' +
             '</div>' +
-          '</div>' +
-        '</div>';
+          '</div>'
+      });
     } else {
       var errGrade = state.errorList.indexOf('grade') !== -1;
       var errCatatan = state.errorList.indexOf('catatan') !== -1;
@@ -168,103 +169,109 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       var daftarGradeHtml = window.Spiritz.data.gradeRekomendasi.map(function (gr) {
         var terpilih = state.gradePilihan === gr.kode;
         return (
-          '<div data-pilih-grade="' + gr.kode + '" data-track="SC04 Pilih Grade ' + gr.kode + '" style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:10px;border:1.5px solid ' + (terpilih ? 'var(--primary)' : 'var(--border-subtle)') + ';background:' + (terpilih ? 'var(--primary-soft)' : 'var(--bg-surface)') + ';cursor:pointer">' +
-            '<input type="radio" name="sc04_grade" ' + (terpilih ? 'checked' : '') + ' style="margin-top:4px;accent-color:var(--primary)" />' +
-            '<div>' +
-              '<div style="font-weight:700;color:var(--text-primary)">Grade ' + gr.kode + ' · ' + gr.judul + '</div>' +
-              '<div style="font-size:13px;color:var(--text-secondary)">' + gr.deskripsi + '</div>' +
+          '<div class="grade-option' + (terpilih ? ' is-selected' : '') + '" data-pilih-grade="' + gr.kode + '" data-track="SC04 Pilih Grade ' + gr.kode + '">' +
+            '<input type="radio" class="radio-accent" name="sc04_grade" ' + (terpilih ? 'checked' : '') + ' />' +
+            '<div class="flex-col-sm">' +
+              '<div class="text-body-small-semibold">Grade ' + gr.kode + ' · ' + gr.judul + '</div>' +
+              '<div class="text-caption text-muted">' + gr.deskripsi + '</div>' +
             '</div>' +
           '</div>'
         );
       }).join('');
 
-      blokRekomendasiHtml =
-        '<div class="card">' +
-          '<h2 class="card-title">Rekomendasi</h2>' +
-          '<p class="card-subtitle">Dibandingkan dengan pemain tim di posisi yang sama (lihat menu Bandingkan Calon Pemain).</p>' +
-
+      blokRekomendasiHtml = ui.Card({
+        title: 'Rekomendasi',
+        subtitle: 'Dibandingkan dengan pemain tim di posisi yang sama (lihat menu Bandingkan Calon Pemain).',
+        content:
           (state.errorList.length > 0
-            ? '<div class="alert alert-error"><span>Rekomendasi belum lengkap. Pilih Grade dan tulis Catatan alasan terlebih dahulu.</span></div>'
+            ? ui.Banner({ message: 'Rekomendasi belum lengkap. Pilih Grade dan tulis Catatan alasan terlebih dahulu.', variant: 'error' })
             : '') +
 
-          '<div class="form-group" style="margin-bottom:18px">' +
-            '<label class="form-label">Grade <span class="req-star">*</span></label>' +
-            '<div style="display:flex;flex-direction:column;gap:8px">' + daftarGradeHtml + '</div>' +
-            (errGrade ? '<span class="error-text">Pilih salah satu Grade (A sampai E).</span>' : '') +
+          '<div class="form-group">' +
+            '<label class="form-label text-body-small-semibold">Grade <span class="req-star">*</span></label>' +
+            '<div class="flex-col-sm">' + daftarGradeHtml + '</div>' +
+            (errGrade ? '<span class="error-text text-caption">Pilih salah satu Grade (A sampai E).</span>' : '') +
           '</div>' +
 
-          '<div class="form-group" style="margin-bottom:20px">' +
-            '<label class="form-label" for="sc04-catatan">Catatan <span class="req-star">*</span></label>' +
-            '<textarea id="sc04-catatan" class="textarea ' + (errCatatan ? 'is-error' : '') + '" placeholder="Tulis alasan grade yang dipilih (keunggulan, kekurangan, kesiapan trial)...">' + state.catatanTeks + '</textarea>' +
-            (errCatatan ? '<span class="error-text">Catatan alasan rekomendasi wajib diisi.</span>' : '') +
-          '</div>' +
+          ui.Input({
+            id: 'sc04-catatan',
+            label: 'Catatan',
+            required: true,
+            as: 'textarea',
+            placeholder: 'Tulis alasan grade yang dipilih (keunggulan, kekurangan, kesiapan trial)...',
+            value: state.catatanTeks,
+            error: errCatatan ? 'Catatan alasan rekomendasi wajib diisi.' : ''
+          }) +
 
-          '<div style="display:flex;justify-content:flex-end">' +
-            '<button type="button" class="btn btn-primary btn-lg" id="sc04-ke-periksa" data-track="SC04 Periksa Rekomendasi">Periksa Rekomendasi</button>' +
-          '</div>' +
-        '</div>';
+          '<div class="flex-end">' +
+            ui.Button({ label: 'Periksa Rekomendasi', variant: 'primary', size: 'L', id: 'sc04-ke-periksa', track: 'SC04 Periksa Rekomendasi' }) +
+          '</div>'
+      });
     }
 
     container.innerHTML =
-      '<button type="button" class="page-back" id="sc04-kembali-calon">‹ Pilih Calon Pemain</button>' +
+      '<button type="button" class="page-back text-body-small-semibold" id="sc04-kembali-calon">‹ Pilih Calon Pemain</button>' +
 
       '<div class="page-header">' +
-        '<div>' +
-          '<h1 class="page-title">' + (calon.rekomendasi ? 'Lihat Rekomendasi' : 'Beri Rekomendasi') + '</h1>' +
-          '<p class="page-subtitle">' + calon.nama + ' · ' + calon.timTerakhir + '</p>' +
+        '<div class="page-header-copy">' +
+          '<h1 class="page-title text-h2">' + (calon.rekomendasi ? 'Lihat Rekomendasi' : 'Beri Rekomendasi') + '</h1>' +
+          '<p class="page-subtitle text-body-small">' + calon.nama + ' · ' + calon.timTerakhir + '</p>' +
         '</div>' +
       '</div>' +
 
-      // Pratinjau Laporan Calon Pemain (sama dengan yang dibaca pelatih)
-      '<div class="card" style="margin-bottom:20px">' +
-        '<h2 class="card-title">Laporan Calon Pemain</h2>' +
-        '<p class="card-subtitle">Baca laporan sebelum memberi grade. Isinya sama dengan yang dikirim scout ke pelatih.</p>' +
-
-        '<div class="info-grid-2" style="margin-bottom:18px">' +
-          '<div class="stat-card">' +
-            '<div class="section-heading">Profil &amp; Data Fisik</div>' +
-            '<div class="kv-row"><span class="kv-key">Posisi / Jenis Kelamin</span><span class="kv-val">' + (calon.posisi || '-') + ' · ' + (calon.jenisKelamin || '-') + '</span></div>' +
-            '<div class="kv-row"><span class="kv-key">Tinggi / Berat / Wingspan</span><span class="kv-val">' + (calon.tinggi || '-') + ' cm / ' + (calon.berat || '-') + ' kg / ' + (calon.wingspan || '-') + ' cm</span></div>' +
+      ui.Card({
+        title: 'Laporan Calon Pemain',
+        subtitle: 'Baca laporan sebelum memberi grade. Isinya sama dengan yang dikirim scout ke pelatih.',
+        content:
+          '<div class="flex-grid-2">' +
+            '<div class="stat-card">' +
+              '<div class="section-heading text-overline">Profil &amp; Data Fisik</div>' +
+              '<div class="kv-row text-body-small"><span class="text-muted">Posisi / Jenis Kelamin</span><strong>' + (calon.posisi || '-') + ' · ' + (calon.jenisKelamin || '-') + '</strong></div>' +
+              '<div class="kv-row text-body-small"><span class="text-muted">Tinggi / Berat / Wingspan</span><strong>' + (calon.tinggi || '-') + ' cm / ' + (calon.berat || '-') + ' kg / ' + (calon.wingspan || '-') + ' cm</strong></div>' +
+            '</div>' +
+            '<div class="stat-card">' +
+              '<div class="section-heading text-overline">Kemampuan Atletik</div>' +
+              '<div class="kv-row text-body-small"><span class="text-muted">Kecepatan Lari</span><strong>' + (calon.kecepatanLari ? utils.formatAngka(calon.kecepatanLari, 1) + ' detik' : '-') + '</strong></div>' +
+              '<div class="kv-row text-body-small"><span class="text-muted">Tinggi Loncatan Maksimal</span><strong>' + (calon.loncatanMaks ? calon.loncatanMaks + ' cm' : '-') + '</strong></div>' +
+            '</div>' +
           '</div>' +
-          '<div class="stat-card">' +
-            '<div class="section-heading">Kemampuan Atletik</div>' +
-            '<div class="kv-row"><span class="kv-key">Kecepatan Lari</span><span class="kv-val">' + (calon.kecepatanLari ? utils.formatAngka(calon.kecepatanLari, 1) + ' detik' : '-') + '</span></div>' +
-            '<div class="kv-row"><span class="kv-key">Tinggi Loncatan Maksimal</span><span class="kv-val">' + (calon.loncatanMaks ? calon.loncatanMaks + ' cm' : '-') + '</span></div>' +
+
+          '<div class="flex-col">' +
+            '<div class="section-heading text-overline">Statistik Umum (Dihitung Sistem · ' + stat.jumlahLaga + ' Laga)</div>' +
+            '<div class="flex-grid-6">' +
+              '<div class="stat-card highlight"><div class="text-caption-semibold text-muted">PPG</div><div class="text-h3 text-accent tabular-nums">' + utils.formatAngka(stat.ppg, 1) + '</div></div>' +
+              '<div class="stat-card"><div class="text-caption-semibold text-muted">RPG</div><div class="text-h3 tabular-nums">' + utils.formatAngka(stat.rpg, 1) + '</div></div>' +
+              '<div class="stat-card"><div class="text-caption-semibold text-muted">APG</div><div class="text-h3 tabular-nums">' + utils.formatAngka(stat.apg, 1) + '</div></div>' +
+              '<div class="stat-card"><div class="text-caption-semibold text-muted">FG%</div><div class="text-h3 tabular-nums">' + utils.formatPersen(stat.fg, stat.fga, 1) + '</div><div class="text-caption text-muted">' + stat.fg + '/' + stat.fga + '</div></div>' +
+              '<div class="stat-card"><div class="text-caption-semibold text-muted">3P%</div><div class="text-h3 tabular-nums">' + utils.formatPersen(stat.p3, stat.p3a, 1) + '</div><div class="text-caption text-muted">' + stat.p3 + '/' + stat.p3a + '</div></div>' +
+              '<div class="stat-card"><div class="text-caption-semibold text-muted">FT%</div><div class="text-h3 tabular-nums">' + utils.formatPersen(stat.ft, stat.fta, 1) + '</div><div class="text-caption text-muted">' + stat.ft + '/' + stat.fta + '</div></div>' +
+            '</div>' +
           '</div>' +
-        '</div>' +
 
-        '<div class="section-heading">Statistik Umum (Dihitung Sistem · ' + stat.jumlahLaga + ' Laga)</div>' +
-        '<div class="stat-grid-6" style="margin-bottom:18px">' +
-          '<div class="stat-card highlight"><div class="stat-label">PPG</div><div class="stat-value accent">' + utils.formatAngka(stat.ppg, 1) + '</div></div>' +
-          '<div class="stat-card"><div class="stat-label">RPG</div><div class="stat-value">' + utils.formatAngka(stat.rpg, 1) + '</div></div>' +
-          '<div class="stat-card"><div class="stat-label">APG</div><div class="stat-value">' + utils.formatAngka(stat.apg, 1) + '</div></div>' +
-          '<div class="stat-card"><div class="stat-label">FG%</div><div class="stat-value">' + utils.formatPersen(stat.fg, stat.fga, 1) + '</div><div class="stat-desc">' + stat.fg + '/' + stat.fga + '</div></div>' +
-          '<div class="stat-card"><div class="stat-label">3P%</div><div class="stat-value">' + utils.formatPersen(stat.p3, stat.p3a, 1) + '</div><div class="stat-desc">' + stat.p3 + '/' + stat.p3a + '</div></div>' +
-          '<div class="stat-card"><div class="stat-label">FT%</div><div class="stat-value">' + utils.formatPersen(stat.ft, stat.fta, 1) + '</div><div class="stat-desc">' + stat.ft + '/' + stat.fta + '</div></div>' +
-        '</div>' +
-
-        '<div class="section-heading">Statistik per Pertandingan</div>' +
-        '<div class="table-wrap" style="margin-bottom:18px">' +
-          '<table class="data-table">' +
-            '<thead><tr><th>Pertandingan</th><th>Tempat dan Kategori</th><th class="num">Point</th><th class="num">Assist</th><th class="num">Rebound</th><th class="num pct-col">FG%</th><th class="num pct-col">3P%</th><th class="num pct-col">FT%</th></tr></thead>' +
-            '<tbody>' + barisLaga + '</tbody>' +
-          '</table>' +
-        '</div>' +
-
-        '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">' +
-          '<div class="section-heading" style="margin:0">Foto atau Video (' + semuaMedia.length + ')</div>' +
-          '<div style="display:flex;gap:6px">' +
-            ['Semua', 'Foto', 'Video'].map(function (fm) {
-              return '<button type="button" class="btn btn-sm ' + (state.filterMedia === fm ? 'btn-primary' : 'btn-secondary') + '" data-sc04-media="' + fm + '">' + fm + '</button>';
-            }).join('') +
+          '<div class="flex-col">' +
+            '<div class="section-heading text-overline">Statistik per Pertandingan</div>' +
+            ui.Table({
+              headHtml: '<tr><th>Pertandingan</th><th>Tempat dan Kategori</th><th class="num">Point</th><th class="num">Assist</th><th class="num">Rebound</th><th class="num pct-col">FG%</th><th class="num pct-col">3P%</th><th class="num pct-col">FT%</th></tr>',
+              bodyHtml: barisLaga
+            }) +
           '</div>' +
-        '</div>' +
-        '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-          mediaSaring.slice(0, 8).map(function (m) {
-            return '<span class="badge badge-neutral">' + m.jenis + ': ' + m.nama + '</span>';
-          }).join('') +
-        '</div>' +
-      '</div>' +
+
+          '<div class="flex-col">' +
+            '<div class="flex-between">' +
+              '<div class="section-heading text-overline">Foto atau Video (' + semuaMedia.length + ')</div>' +
+              '<div class="flex-row-wrap">' +
+                ['Semua', 'Foto', 'Video'].map(function (fm) {
+                  return ui.Button({ label: fm, variant: state.filterMedia === fm ? 'primary' : 'secondary', size: 'S', attrs: { 'data-sc04-media': fm } });
+                }).join('') +
+              '</div>' +
+            '</div>' +
+            '<div class="flex-row-wrap">' +
+              mediaSaring.slice(0, 8).map(function (m) {
+                return ui.Chip({ label: m.jenis + ': ' + m.nama, variant: 'default' });
+              }).join('') +
+            '</div>' +
+          '</div>'
+      }) +
 
       blokRekomendasiHtml;
 
@@ -309,42 +316,56 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     }
   }
 
-  // SC04 — Langkah 3: Periksa Rekomendasi (Skeleton Board 191)
+  // SC04 — Langkah 3: Periksa Rekomendasi
   function renderPeriksa(container) {
     var utils = window.Spiritz.utils;
+    var ui = window.Spiritz.ui;
     var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
     var infoGrade = window.Spiritz.data.gradeRekomendasi.find(function (g) { return g.kode === state.gradePilihan; }) || window.Spiritz.data.gradeRekomendasi[1];
 
     container.innerHTML =
       '<div class="page-header">' +
-        '<div>' +
-          '<h1 class="page-title">Periksa Rekomendasi</h1>' +
-          '<p class="page-subtitle">Periksa grade dan catatan sebelum dikirim. Jika ada yang salah, pilih Perbaiki Grade dan Catatan.</p>' +
+        '<div class="page-header-copy">' +
+          '<h1 class="page-title text-h2">Periksa Rekomendasi</h1>' +
+          '<p class="page-subtitle text-body-small">Periksa grade dan catatan sebelum dikirim. Jika ada yang salah, pilih Perbaiki Grade dan Catatan.</p>' +
         '</div>' +
       '</div>' +
 
-      '<div class="card" style="margin-bottom:20px">' +
-        '<div class="player-card-head" style="margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--border-subtle)">' +
-          '<div class="avatar avatar-lg">' + utils.buatInisial(calon.nama) + '</div>' +
-          '<div>' +
-            '<div class="player-name" style="font-size:20px">' + calon.nama + '</div>' +
-            '<div class="player-meta">' + calon.timTerakhir + ' · Posisi: ' + (calon.posisi || '-') + '</div>' +
+      ui.Card({
+        content:
+          '<div class="player-card-head">' +
+            ui.PlayerAvatar(calon, { size: 'lg' }) +
+            '<div class="flex-col-sm">' +
+              '<div class="text-h4">' + calon.nama + '</div>' +
+              '<div class="text-body-small text-muted">' + calon.timTerakhir + ' · Posisi: ' + (calon.posisi || '-') + '</div>' +
+            '</div>' +
           '</div>' +
-        '</div>' +
+          '<div class="profile-divider"></div>' +
 
-        '<div class="section-heading">Grade Terpilih</div>' +
-        '<div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;padding:14px;border-radius:10px;background:var(--primary-soft);border:1px solid var(--primary-border)">' +
-          '<div style="width:46px;height:46px;border-radius:10px;background:var(--primary);color:#fff;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center">' + infoGrade.kode + '</div>' +
-          '<div><div style="font-weight:700">' + infoGrade.judul + '</div><div class="helper-text">' + infoGrade.deskripsi + '</div></div>' +
-        '</div>' +
+          '<div class="flex-col-sm">' +
+            '<div class="section-heading text-overline">Grade Terpilih</div>' +
+            ui.Card({
+              accent: true,
+              content:
+                '<div class="flex-row">' +
+                  '<div class="grade-box text-h3">' + infoGrade.kode + '</div>' +
+                  '<div class="flex-col-sm">' +
+                    '<div class="text-body-semibold">' + infoGrade.judul + '</div>' +
+                    '<div class="text-body-small text-muted">' + infoGrade.deskripsi + '</div>' +
+                  '</div>' +
+                '</div>'
+            }) +
+          '</div>' +
 
-        '<div class="section-heading">Catatan</div>' +
-        '<div style="padding:14px;border-radius:10px;background:var(--bg-subtle);color:var(--text-primary)">' + state.catatanTeks.trim() + '</div>' +
-      '</div>' +
+          '<div class="flex-col-sm">' +
+            '<div class="section-heading text-overline">Catatan</div>' +
+            '<div class="note-box text-body-small">' + state.catatanTeks.trim() + '</div>' +
+          '</div>'
+      }) +
 
-      '<div style="display:flex;justify-content:flex-end;gap:12px">' +
-        '<button type="button" class="btn btn-secondary" id="sc04-perbaiki">Perbaiki Grade dan Catatan</button>' +
-        '<button type="button" class="btn btn-primary btn-lg" id="sc04-kirim" data-track="SC04 Kirim Rekomendasi">Kirim Rekomendasi</button>' +
+      '<div class="flex-end">' +
+        ui.Button({ label: 'Perbaiki Grade dan Catatan', variant: 'secondary', size: 'M', id: 'sc04-perbaiki' }) +
+        ui.Button({ label: 'Kirim Rekomendasi', variant: 'primary', size: 'L', id: 'sc04-kirim', track: 'SC04 Kirim Rekomendasi' }) +
       '</div>';
 
     document.getElementById('sc04-perbaiki').addEventListener('click', function () {
@@ -357,23 +378,26 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         label: infoGrade.judul,
         catatan: state.catatanTeks.trim()
       };
+      ui.Toast.show('Rekomendasi Grade ' + infoGrade.kode + ' berhasil dikirim.');
       window.Spiritz.navigate('sc04-terkirim', { calonId: calon.id });
     });
   }
 
-  // SC04 — Langkah 4: Rekomendasi Terkirim (Skeleton Board 196)
+  // SC04 — Langkah 4: Rekomendasi Terkirim
   function renderTerkirim(container) {
+    var ui = window.Spiritz.ui;
     var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
-    container.innerHTML =
-      '<div class="card empty-state" style="max-width:620px;margin:32px auto;border-style:solid">' +
-        '<div style="width:64px;height:64px;border-radius:50%;background:var(--success-bg);color:var(--success);font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 16px">✓</div>' +
-        '<h3>Rekomendasi berhasil dikirim</h3>' +
-        '<p>Rekomendasi <strong>Grade ' + (calon.rekomendasi ? calon.rekomendasi.grade : '-') + '</strong> untuk <strong>' + calon.nama + '</strong> telah dikirim dan dapat dilihat langsung oleh pelatih.</p>' +
-        '<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">' +
-          '<button type="button" class="btn btn-primary" id="sc04-lihat-kirim">Lihat Rekomendasi yang Dikirim</button>' +
-          '<button type="button" class="btn btn-secondary" id="sc04-ke-daftar">Kembali ke Daftar Rekomendasi</button>' +
-        '</div>' +
-      '</div>';
+    container.innerHTML = ui.Card({
+      className: 'empty-state success-card',
+      content:
+        '<div class="success-icon text-h2">✓</div>' +
+        '<h3 class="text-h4">Rekomendasi berhasil dikirim</h3>' +
+        '<p class="text-body-small text-muted">Rekomendasi <strong>Grade ' + (calon.rekomendasi ? calon.rekomendasi.grade : '-') + '</strong> untuk <strong>' + calon.nama + '</strong> telah dikirim dan dapat dilihat langsung oleh pelatih.</p>' +
+        '<div class="flex-center">' +
+          ui.Button({ label: 'Lihat Rekomendasi yang Dikirim', variant: 'primary', size: 'M', id: 'sc04-lihat-kirim' }) +
+          ui.Button({ label: 'Kembali ke Daftar Rekomendasi', variant: 'secondary', size: 'M', id: 'sc04-ke-daftar' }) +
+        '</div>'
+    });
 
     document.getElementById('sc04-lihat-kirim').addEventListener('click', function () {
       window.Spiritz.navigate('sc04-form', { calonId: calon.id });

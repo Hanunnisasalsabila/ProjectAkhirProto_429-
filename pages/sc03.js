@@ -10,7 +10,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 (function () {
   var state = {
     calonId: 'c1',
-    pilihanIds: [], // Maksimal 4 pemain tim!
+    pilihanIds: [],
     halCalon: 1,
     perHalCalon: 6,
     cariTim: '',
@@ -22,6 +22,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   // SC03 — Langkah 1: Pilih Calon Pemain (hanya yang laporannya sudah dikirim)
   function renderPilihCalon(container) {
     var utils = window.Spiritz.utils;
+    var ui = window.Spiritz.ui;
     var daftar = window.Spiritz.data.calonPemain.filter(function (c) {
       return c.statusLaporan === 'terkirim';
     });
@@ -33,48 +34,49 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var potong = daftar.slice(mulai, mulai + state.perHalCalon);
 
     var listHtml = potong.length === 0
-      ? '<div class="empty-state"><h3>Belum ada calon pemain yang laporannya dikirim</h3><p>Selesaikan dan kirim laporan calon pemain di menu Daftar Tugas Pantauan terlebih dahulu.</p></div>'
-      : '<div style="display:flex;flex-direction:column;gap:12px">' + potong.map(function (c) {
-          return (
-            '<article class="card" style="padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">' +
-              '<div class="player-card-head">' +
-                '<div class="avatar">' + utils.buatInisial(c.nama) + '</div>' +
-                '<div>' +
-                  '<div class="player-name">' + c.nama + '</div>' +
-                  '<div class="player-meta">' + c.timTerakhir + ' · Posisi: ' + (c.posisi || '-') + '</div>' +
+      ? '<div class="empty-state"><h3 class="text-h4">Belum ada calon pemain yang laporannya dikirim</h3><p class="text-body-small text-muted">Selesaikan dan kirim laporan calon pemain di menu Daftar Tugas Pantauan terlebih dahulu.</p></div>'
+      : '<div class="flex-col">' + potong.map(function (c) {
+          return ui.Card({
+            tag: 'article',
+            clickable: true,
+            content:
+              '<div class="flex-between">' +
+                '<div class="player-card-head">' +
+                  ui.PlayerAvatar(c, { size: 'md' }) +
+                  '<div class="flex-col-sm">' +
+                    '<div class="text-body-semibold">' + c.nama + '</div>' +
+                    '<div class="text-body-small text-muted">' + c.timTerakhir + ' · Posisi: ' + (c.posisi || '-') + '</div>' +
+                  '</div>' +
                 '</div>' +
-              '</div>' +
-              '<button type="button" class="btn btn-primary btn-sm" data-sc03-calon="' + c.id + '" data-track="SC03 Pilih Calon ' + c.nama + '">Bandingkan</button>' +
-            '</article>'
-          );
+                ui.Button({
+                  label: 'Bandingkan',
+                  variant: 'primary',
+                  size: 'S',
+                  attrs: { 'data-sc03-calon': c.id },
+                  track: 'SC03 Pilih Calon ' + c.nama
+                }) +
+              '</div>'
+          });
         }).join('') + '</div>';
-
-    var tombolHal = '';
-    for (var i = 1; i <= totalHal; i++) {
-      tombolHal += '<button type="button" class="page-btn ' + (i === state.halCalon ? 'active' : '') + '" data-page="' + i + '">' + i + '</button>';
-    }
 
     container.innerHTML =
       '<div class="page-header">' +
-        '<div>' +
-          '<h1 class="page-title">Bandingkan Calon Pemain</h1>' +
-          '<p class="page-subtitle">Pilih calon pemain yang akan dibandingkan dengan pemain tim. Hanya calon yang laporannya sudah dikirim yang bisa dipilih.</p>' +
+        '<div class="page-header-copy">' +
+          '<h1 class="page-title text-h2">Bandingkan Calon Pemain</h1>' +
+          '<p class="page-subtitle text-body-small">Pilih calon pemain yang akan dibandingkan dengan pemain tim. Hanya calon yang laporannya sudah dikirim yang bisa dipilih.</p>' +
         '</div>' +
       '</div>' +
 
-      '<div class="section-heading">Calon Pemain</div>' +
+      '<div class="section-heading text-overline">Calon Pemain</div>' +
       listHtml +
 
-      (total > 0 ? (
-        '<div class="pagination-bar">' +
-          '<div class="pagination-info">Menampilkan ' + (mulai + 1) + '–' + (mulai + potong.length) + ' dari ' + total + ' calon pemain yang laporannya sudah dikirim</div>' +
-          '<div class="pagination-controls">' +
-            '<button type="button" class="page-btn" id="sc03-prev" ' + (state.halCalon <= 1 ? 'disabled' : '') + '>‹ Sebelumnya</button>' +
-            tombolHal +
-            '<button type="button" class="page-btn" id="sc03-next" ' + (state.halCalon >= totalHal ? 'disabled' : '') + '>Berikutnya ›</button>' +
-          '</div>' +
-        '</div>'
-      ) : '');
+      (total > 0 ? ui.Pagination({
+        page: state.halCalon,
+        totalPages: totalHal,
+        infoText: 'Menampilkan ' + (mulai + 1) + '–' + (mulai + potong.length) + ' dari ' + total + ' calon pemain yang laporannya sudah dikirim',
+        prevId: 'sc03-prev',
+        nextId: 'sc03-next'
+      }) : '');
 
     container.querySelectorAll('[data-sc03-calon]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -106,6 +108,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   // SC03 — Langkah 2: Pilih 1 sampai 4 Pemain Tim (maksimal 5 kolom)
   function renderPilihTim(container, params) {
     var utils = window.Spiritz.utils;
+    var ui = window.Spiritz.ui;
     if (params && params.calonId && params.calonId !== state.calonId) {
       state.calonId = params.calonId;
       state.pilihanIds = [];
@@ -124,25 +127,27 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     }
 
     var opsiPos = POSISI_LIST.map(function (pos) {
-      return '<option value="' + pos + '" ' + (state.posisiTim === pos ? 'selected' : '') + '>' + (pos === 'Semua' ? 'Semua Posisi' : pos) + '</option>';
-    }).join('');
+      return { value: pos, label: pos === 'Semua' ? 'Semua Posisi' : pos };
+    });
 
     var kartuHtml = daftar.map(function (p) {
       var terpilih = state.pilihanIds.indexOf(p.id) !== -1;
-      return (
-        '<article class="player-card ' + (terpilih ? 'is-selected' : '') + '">' +
+      return ui.Card({
+        tag: 'article',
+        clickable: true,
+        className: 'player-card' + (terpilih ? ' is-selected' : ''),
+        content:
           '<div class="player-card-head">' +
-            '<div class="avatar">' + utils.buatInisial(p.nama) + '</div>' +
-            '<div>' +
-              '<div class="player-name">' + p.nama + '</div>' +
-              '<div class="player-meta">Posisi: ' + p.posisi + '</div>' +
+            ui.PlayerAvatar(p, { size: 'md' }) +
+            '<div class="flex-col-sm">' +
+              '<div class="text-body-semibold">' + p.nama + '</div>' +
+              '<div class="text-body-small text-muted">Posisi: ' + p.posisi + '</div>' +
             '</div>' +
           '</div>' +
           (terpilih
-            ? '<button type="button" class="btn btn-primary btn-sm" data-toggle-sc03="' + p.id + '" data-track="SC03 Batal Pilih ' + p.nama + '">✓ Dipilih</button>'
-            : '<button type="button" class="btn btn-secondary btn-sm" data-toggle-sc03="' + p.id + '" ' + (batasPenuh ? 'disabled' : '') + ' data-track="SC03 Pilih ' + p.nama + '">Pilih untuk dibandingkan</button>') +
-        '</article>'
-      );
+            ? ui.Button({ label: '✓ Dipilih', variant: 'primary', size: 'S', fullWidth: true, attrs: { 'data-toggle-sc03': p.id }, track: 'SC03 Batal Pilih ' + p.nama })
+            : ui.Button({ label: 'Pilih untuk dibandingkan', variant: 'secondary', size: 'S', fullWidth: true, disabled: batasPenuh, attrs: { 'data-toggle-sc03': p.id }, track: 'SC03 Pilih ' + p.nama }))
+      });
     }).join('');
 
     var labelTombol = state.pilihanIds.length > 0
@@ -150,46 +155,42 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       : 'Bandingkan';
 
     container.innerHTML =
-      '<button type="button" class="page-back" id="sc03-ke-calon">‹ Pilih Calon Pemain</button>' +
+      '<button type="button" class="page-back text-body-small-semibold" id="sc03-ke-calon">‹ Pilih Calon Pemain</button>' +
 
       '<div class="page-header">' +
-        '<div>' +
-          '<h1 class="page-title">Pilih Pemain Tim</h1>' +
-          '<p class="page-subtitle">Pilih 1 sampai 4 pemain tim. Maksimal 5 pemain dibandingkan sekaligus (1 calon dan 4 pemain tim) supaya tabel tetap mudah dibaca.</p>' +
+        '<div class="page-header-copy">' +
+          '<h1 class="page-title text-h2">Pilih Pemain Tim</h1>' +
+          '<p class="page-subtitle text-body-small">Pilih 1 sampai 4 pemain tim. Maksimal 5 pemain dibandingkan sekaligus (1 calon dan 4 pemain tim) supaya tabel tetap mudah dibaca.</p>' +
         '</div>' +
         '<div class="page-actions">' +
-          '<span class="badge badge-primary" style="font-size:13px;padding:8px 14px">' + state.pilihanIds.length + ' dari 4 dipilih</span>' +
-          '<button type="button" class="btn btn-primary" id="sc03-mulai-banding" ' + (state.pilihanIds.length < 1 ? 'disabled' : '') + ' data-track="SC03 Bandingkan">' + labelTombol + '</button>' +
+          ui.Chip({ label: state.pilihanIds.length + ' dari 4 dipilih', variant: 'accent' }) +
+          ui.Button({ label: labelTombol, variant: 'primary', size: 'M', id: 'sc03-mulai-banding', disabled: state.pilihanIds.length < 1, track: 'SC03 Bandingkan' }) +
         '</div>' +
       '</div>' +
 
-      '<div class="card" style="margin-bottom:16px;background:var(--primary-soft);border-color:var(--primary-border);padding:16px 20px">' +
-        '<div class="player-card-head">' +
-          '<div class="avatar">' + utils.buatInisial(calon.nama) + '</div>' +
-          '<div>' +
-            '<span class="badge badge-primary" style="margin-bottom:4px">Calon pemain yang dibandingkan</span>' +
-            '<div class="player-name">' + calon.nama + '</div>' +
-            '<div class="player-meta">' + calon.timTerakhir + ' · Posisi: ' + (calon.posisi || '-') + '</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
+      ui.Card({
+        accent: true,
+        content:
+          '<div class="player-card-head">' +
+            ui.PlayerAvatar(calon, { size: 'md' }) +
+            '<div class="flex-col-sm">' +
+              '<div>' + ui.Chip({ label: 'Calon pemain yang dibandingkan', variant: 'accent' }) + '</div>' +
+              '<div class="text-body-semibold">' + calon.nama + '</div>' +
+              '<div class="text-body-small text-muted">' + calon.timTerakhir + ' · Posisi: ' + (calon.posisi || '-') + '</div>' +
+            '</div>' +
+          '</div>'
+      }) +
 
       (batasPenuh
-        ? '<div class="alert alert-warning"><span><strong>Batas 4 pemain tim tercapai.</strong> Lepas satu pemain untuk memilih pemain lain.</span></div>'
+        ? ui.Banner({ message: 'Batas 4 pemain tim tercapai. Lepas satu pemain untuk memilih pemain lain.', variant: 'accent' })
         : '') +
 
       '<div class="filter-bar">' +
-        '<div class="form-group grow">' +
-          '<label class="form-label" for="sc03-cari-tim">Cari nama pemain tim</label>' +
-          '<input id="sc03-cari-tim" class="input" type="search" placeholder="Cari nama pemain tim" value="' + state.cariTim.replace(/"/g, '&quot;') + '" />' +
-        '</div>' +
-        '<div class="form-group" style="min-width:190px">' +
-          '<label class="form-label" for="sc03-pos-tim">Posisi</label>' +
-          '<select id="sc03-pos-tim" class="select">' + opsiPos + '</select>' +
-        '</div>' +
+        ui.Input({ id: 'sc03-cari-tim', label: 'Cari nama pemain tim', type: 'search', placeholder: 'Cari nama pemain tim', value: state.cariTim, grow: true }) +
+        ui.Input({ id: 'sc03-pos-tim', label: 'Posisi', as: 'select', options: opsiPos, value: state.posisiTim, fixedWidth: true }) +
       '</div>' +
 
-      '<div class="player-grid">' + kartuHtml + '</div>';
+      '<div class="flex-grid-3">' + kartuHtml + '</div>';
 
     document.getElementById('sc03-ke-calon').addEventListener('click', function () {
       window.Spiritz.navigate('sc03-pilih-calon');
@@ -227,6 +228,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
   // SC03 — Langkah 3: Hasil Perbandingan (1 Calon + 1–4 Pemain Tim)
   function renderHasil(container) {
+    var ui = window.Spiritz.ui;
     var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
     var pembanding = state.pilihanIds.map(function (id) {
       return window.Spiritz.data.pemainTim.find(function (p) { return p.id === id; });
@@ -243,24 +245,26 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       })
     );
 
-    var adaKosong = daftarKolom.some(function (k) { return !k.riwayatLaga || k.riwayatLaga.length === 0; });
+    var adaKosong = daftarKolom.some(function (k) {
+      return window.Spiritz.utils.hitungStatUmum(k.riwayatLaga).jumlahLaga === 0;
+    });
 
     container.innerHTML =
-      '<button type="button" class="page-back" id="sc03-hasil-kembali">‹ Pilih Pemain Tim</button>' +
+      '<button type="button" class="page-back text-body-small-semibold" id="sc03-hasil-kembali">‹ Pilih Pemain Tim</button>' +
 
       '<div class="page-header">' +
-        '<div>' +
-          '<h1 class="page-title">Hasil Perbandingan</h1>' +
-          '<p class="page-subtitle">Profil dan statistik umum 1 calon pemain dan ' + pembanding.length + ' pemain tim yang dipilih.</p>' +
+        '<div class="page-header-copy">' +
+          '<h1 class="page-title text-h2">Hasil Perbandingan</h1>' +
+          '<p class="page-subtitle text-body-small">Profil dan statistik umum 1 calon pemain dan ' + pembanding.length + ' pemain tim yang dipilih.</p>' +
         '</div>' +
         '<div class="page-actions">' +
-          '<button type="button" class="btn btn-primary" id="sc03-ke-rekom" data-track="SC03 Lanjut ke Rekomendasi">Lanjut ke Rekomendasi</button>' +
-          '<button type="button" class="btn btn-secondary" id="sc03-ubah-tim">Ubah Pemain Tim</button>' +
-          '<button type="button" class="btn btn-ghost" id="sc03-ke-awal">Kembali ke Bandingkan Calon Pemain</button>' +
+          ui.Button({ label: 'Lanjut ke Rekomendasi', variant: 'primary', size: 'M', id: 'sc03-ke-rekom', track: 'SC03 Lanjut ke Rekomendasi' }) +
+          ui.Button({ label: 'Ubah Pemain Tim', variant: 'secondary', size: 'M', id: 'sc03-ubah-tim' }) +
+          ui.Button({ label: 'Kembali ke Bandingkan Calon Pemain', variant: 'secondary', size: 'M', id: 'sc03-ke-awal' }) +
         '</div>' +
       '</div>' +
 
-      (adaKosong ? '<div class="alert alert-warning"><span>Sebagian pemain belum memiliki data pertandingan, sehingga kolom statistiknya tampil "-".</span></div>' : '') +
+      (adaKosong ? ui.Banner({ message: 'Sebagian pemain belum memiliki data pertandingan, sehingga kolom statistiknya tampil "-".', variant: 'accent' }) : '') +
 
       window.Spiritz.renderTabelPerbandingan(daftarKolom, { tampilkanTimTerakhir: true });
 

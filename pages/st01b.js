@@ -1,23 +1,25 @@
 /* =========================================================
    HALAMAN ST01-B — LIVE PENCATATAN PERTANDINGAN
-   Mengacu pada board Skeleton ST01-B (Pencatatan 3 kolom,
-   Pergantian Pemain, Ubah/Hapus Catatan inline, Simulasi Koneksi
-   Offline, Konfirmasi Akhiri, & Layar Selesai)
+   Mengacu pada board Skeleton & Hi-Fi ST01-B (15 layar):
+   Pencatatan 3 kolom, Pilih Pemain & Kejadian, Pergantian Pemain
+   multi-ganti, Ubah & Hapus Catatan inline (Diubah/Dihapus),
+   Simulasi Koneksi Offline, Konfirmasi Akhiri + Menunggu Koneksi,
+   dan Layar Pertandingan Selesai.
    ========================================================= */
 
 window.Spiritz = window.Spiritz || {};
 window.Spiritz.pages = window.Spiritz.pages || {};
 
 (function () {
-  var KEJADIAN_SERANGAN = ['FG Masuk', 'FG Gagal', '3P Masuk', '3P Gagal', 'FT Masuk', 'FT Gagal', 'Assist'];
+  var KEJADIAN_SERANGAN_UTAMA = ['FG Masuk', 'FG Gagal', '3P Masuk', '3P Gagal'];
+  var KEJADIAN_SERANGAN_FT = ['FT Masuk', 'FT Gagal'];
+  var KEJADIAN_SERANGAN = ['FG Masuk', 'FG Gagal', '3P Masuk', '3P Gagal', 'Assist', 'FT Masuk', 'FT Gagal'];
   var KEJADIAN_PERTAHANAN = ['Rebound', 'Steal', 'Block'];
   var KEJADIAN_KESALAHAN = ['Turnover'];
-  var SEMUA_KEJADIAN = KEJADIAN_SERANGAN.concat(KEJADIAN_PERTAHANAN, KEJADIAN_KESALAHAN);
 
   var sesi = null;
   var matchSelesaiId = null;
 
-  // Buat objek pemain live beserta flag pernah turun
   function salinPemainLive(p, peranAwal, diLapangan) {
     return {
       id: p.id,
@@ -29,8 +31,36 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     };
   }
 
+  function urutNomor(arr) {
+    return (arr || []).slice().sort(function (a, b) {
+      return Number(a.nomor) - Number(b.nomor);
+    });
+  }
+
+  function cariPemain(roster, nomorFallback, idxFallback) {
+    return roster.find(function (p) { return Number(p.nomor) === nomorFallback; }) || roster[idxFallback] || roster[0];
+  }
+
   // Mulai sesi live dari data Wizard ST01-A
   function mulaiSesi(cfg) {
+    var timSendiri = urutNomor(cfg.starterSendiri).map(function (p) { return salinPemainLive(p, 'Starter', true); })
+      .concat(urutNomor(cfg.cadanganSendiri).map(function (p) { return salinPemainLive(p, 'Cadangan', false); }));
+    var timLawan = urutNomor(cfg.starterLawan).map(function (p) { return salinPemainLive(p, 'Starter', true); })
+      .concat(urutNomor(cfg.cadanganLawan).map(function (p) { return salinPemainLive(p, 'Cadangan', false); }));
+
+    var sDimas = cariPemain(timSendiri, 14, 3);
+    var sAndi = cariPemain(timSendiri, 4, 0);
+    var lSatria = cariPemain(timLawan, 6, 1);
+    var lAldi = cariPemain(timLawan, 3, 0);
+    var lDhani = cariPemain(timLawan, 9, 2);
+
+    var riwayatAwal = [];
+    if (sDimas) riwayatAwal.push({ id: 'lg_init_1', waktu: '20:41', tim: 'sendiri', playerId: sDimas.id, nomor: sDimas.nomor, nama: sDimas.nama, kejadian: '3P Masuk', tersimpan: true, diubah: false, dihapus: false });
+    if (lSatria) riwayatAwal.push({ id: 'lg_init_2', waktu: '20:40', tim: 'lawan', playerId: lSatria.id, nomor: lSatria.nomor, nama: lSatria.nama, kejadian: 'Rebound', tersimpan: true, diubah: false, dihapus: false });
+    if (sAndi) riwayatAwal.push({ id: 'lg_init_3', waktu: '20:38', tim: 'sendiri', playerId: sAndi.id, nomor: sAndi.nomor, nama: sAndi.nama, kejadian: 'Assist', tersimpan: true, diubah: false, dihapus: false });
+    if (lAldi) riwayatAwal.push({ id: 'lg_init_4', waktu: '20:36', tim: 'lawan', playerId: lAldi.id, nomor: lAldi.nomor, nama: lAldi.nama, kejadian: 'FG Gagal', tersimpan: true, diubah: false, dihapus: false });
+    if (lDhani) riwayatAwal.push({ id: 'lg_init_5', waktu: '20:35', tim: 'lawan', playerId: lDhani.id, nomor: lDhani.nomor, nama: lDhani.nama, kejadian: 'Steal', tersimpan: true, diubah: false, dihapus: false });
+
     sesi = {
       tanggal: cfg.tanggal,
       lawan: cfg.lawan,
@@ -39,26 +69,24 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       online: true,
       terpilih: null, // { tim: 'sendiri'|'lawan', id }
       editLogId: null,
+      editPemainKey: '',
       editKejadianTemp: '',
-      pesanSimpan: '',
-      timSendiri: cfg.starterSendiri.map(function (p) { return salinPemainLive(p, 'Starter', true); })
-        .concat(cfg.cadanganSendiri.map(function (p) { return salinPemainLive(p, 'Cadangan', false); })),
-      timLawan: cfg.starterLawan.map(function (p) { return salinPemainLive(p, 'Starter', true); })
-        .concat(cfg.cadanganLawan.map(function (p) { return salinPemainLive(p, 'Cadangan', false); })),
-      riwayat: [
-        { id: 'lg_init_1', waktu: '20:38', tim: 'sendiri', playerId: cfg.starterSendiri[0].id, nomor: cfg.starterSendiri[0].nomor, nama: cfg.starterSendiri[0].nama, kejadian: 'Assist', tersimpan: true },
-        { id: 'lg_init_2', waktu: '20:41', tim: 'sendiri', playerId: cfg.starterSendiri[3] ? cfg.starterSendiri[3].id : cfg.starterSendiri[0].id, nomor: cfg.starterSendiri[3] ? cfg.starterSendiri[3].nomor : cfg.starterSendiri[0].nomor, nama: cfg.starterSendiri[3] ? cfg.starterSendiri[3].nama : cfg.starterSendiri[0].nama, kejadian: '3P Masuk', tersimpan: true }
-      ].reverse()
+      pesanRiwayat: '',
+      pesanRiwayatTipe: 'success',
+      baruDicatatId: null,
+      timSendiri: timSendiri,
+      timLawan: timLawan,
+      riwayat: riwayatAwal
     };
   }
 
-  // Hitung box score kedua tim secara dinamis dari riwayat kejadian
+  // Hitung box score kedua tim secara dinamis dari riwayat kejadian aktif (tidak termasuk yang dihapus)
   function hitungBoxScoreDariRiwayat() {
     function buatPeta(roster) {
       var map = {};
       roster.forEach(function (p) {
         map[p.id] = {
-          nomor: p.nomor, nama: p.nama, peran: p.peranAwal, turun: p.pernahTurun,
+          playerId: p.id, nomor: p.nomor, nama: p.nama, peran: p.peranAwal, turun: p.pernahTurun,
           fg: 0, fga: 0, p3: 0, p3a: 0, ft: 0, fta: 0, reb: 0, ast: 0, stl: 0, blk: 0, to: 0
         };
       });
@@ -69,6 +97,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var mapLawan = buatPeta(sesi.timLawan);
 
     sesi.riwayat.forEach(function (ev) {
+      if (ev.dihapus) return;
       var target = ev.tim === 'sendiri' ? mapSendiri[ev.playerId] : mapLawan[ev.playerId];
       if (!target) return;
       target.turun = true;
@@ -85,18 +114,9 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       else if (ev.kejadian === 'Turnover') { target.to += 1; }
     });
 
-    var arrSendiri = Object.keys(mapSendiri).map(function (k) { return mapSendiri[k]; });
-    var arrLawan = Object.keys(mapLawan).map(function (k) { return mapLawan[k]; });
-    var utils = window.Spiritz.utils;
-
-    var skorSendiri = arrSendiri.reduce(function (s, p) { return s + utils.hitungPoin(p); }, 0);
-    var skorLawan = arrLawan.reduce(function (s, p) { return s + utils.hitungPoin(p); }, 0);
-
     return {
-      sendiri: arrSendiri,
-      lawan: arrLawan,
-      skorSendiri: skorSendiri,
-      skorLawan: skorLawan
+      sendiri: urutNomor(Object.keys(mapSendiri).map(function (k) { return mapSendiri[k]; })),
+      lawan: urutNomor(Object.keys(mapLawan).map(function (k) { return mapLawan[k]; }))
     };
   }
 
@@ -105,48 +125,135 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   }
 
-  // Modal Pergantian Pemain (Skeleton Board 106 & 108)
+  // Finalisasi pertandingan: simpan ke pertandinganTim, sinkronkan ke pemainTim & localStorage
+  function selesaikanDanSimpanPertandingan() {
+    var ui = window.Spiritz.ui;
+    var utils = window.Spiritz.utils;
+    sesi.riwayat.forEach(function (r) { r.tersimpan = true; });
+    var finalBox = hitungBoxScoreDariRiwayat();
+    var skorSpiritz = finalBox.sendiri.reduce(function (acc, p) {
+      return acc + (p.turun ? utils.hitungPoin(p) : 0);
+    }, 0);
+    var skorLawan = finalBox.lawan.reduce(function (acc, p) {
+      return acc + (p.turun ? utils.hitungPoin(p) : 0);
+    }, 0);
+    var idBaru = 'm_baru_' + Date.now();
+    var matchBaru = {
+      id: idBaru,
+      tanggal: sesi.tanggal,
+      lawan: sesi.lawan,
+      tempat: sesi.tempat,
+      jenis: sesi.jenis,
+      skorSpiritz: skorSpiritz,
+      skorLawan: skorLawan,
+      status: 'Selesai',
+      timSendiri: finalBox.sendiri,
+      timLawan: finalBox.lawan,
+      riwayatCatatan: sesi.riwayat.filter(function (r) { return !r.dihapus; }).map(function (r) {
+        return {
+          id: r.id, waktu: r.waktu,
+          tim: r.tim === 'sendiri' ? 'Tim Sendiri' : 'Tim Lawan',
+          nomor: r.nomor, nama: r.nama, kejadian: r.kejadian
+        };
+      })
+    };
+
+    window.Spiritz.data.pertandinganTim.unshift(matchBaru);
+    if (window.Spiritz.storage) {
+      if (window.Spiritz.storage.sinkronPertandinganKePemain) {
+        window.Spiritz.storage.sinkronPertandinganKePemain(matchBaru);
+      }
+      window.Spiritz.storage.save();
+    }
+    matchSelesaiId = idBaru;
+    ui.Modal.close();
+    ui.Toast.show('Pertandingan selesai dan statistik akhir tersimpan.');
+    window.Spiritz.navigate('st01-selesai');
+  }
+
+  // Modal Pergantian Pemain (mendukung ganti lebih dari 1 pemain sebelum menekan Selesai)
   function bukaModalPergantian(onSelesai) {
+    var ui = window.Spiritz.ui;
     var tabTim = 'sendiri';
     var keluarId = null;
     var masukId = null;
+    var sudahGanti = false;
+    var pesanSub = '';
 
     function gambarModal(box, tutup) {
       var roster = tabTim === 'sendiri' ? sesi.timSendiri : sesi.timLawan;
       var lapangan = roster.filter(function (p) { return p.diLapangan; });
       var bangku = roster.filter(function (p) { return !p.diLapangan; });
 
-      box.innerHTML =
-        '<h3 class="card-title">Pergantian Pemain</h3>' +
-        '<p class="card-subtitle">Pilih satu pemain keluar dari lapangan dan satu pemain masuk dari bangku cadangan.</p>' +
+      var pOutObj = lapangan.find(function (p) { return p.id === keluarId; });
+      var pInObj = bangku.find(function (p) { return p.id === masukId; });
 
-        '<div class="tabs" style="margin-bottom:16px">' +
-          '<button type="button" class="tab-btn ' + (tabTim === 'sendiri' ? 'active' : '') + '" data-sub-tim="sendiri">Tim Sendiri</button>' +
-          '<button type="button" class="tab-btn ' + (tabTim === 'lawan' ? 'active' : '') + '" data-sub-tim="lawan">Tim Lawan (' + sesi.lawan + ')</button>' +
+      var hintTeks = (pOutObj && pInObj)
+        ? '#' + pOutObj.nomor + ' keluar, #' + pInObj.nomor + ' masuk'
+        : (sudahGanti
+            ? 'Bisa mengganti pemain lagi sebelum menekan Selesai.'
+            : 'Pilih satu pemain keluar dan satu pemain masuk.');
+
+      var tombolAksi = !sudahGanti
+        ? ui.Button({ label: 'Batal', variant: 'secondary', size: 'M', id: 'sub-batal', testId: 'btn-sub-batal' }) +
+          ui.Button({ label: 'Konfirmasi Pergantian', variant: 'primary', size: 'M', id: 'sub-konfirm', testId: 'btn-sub-konfirm', disabled: !(keluarId && masukId), track: 'ST01 Konfirmasi Pergantian' })
+        : ui.Button({ label: 'Konfirmasi Pergantian', variant: 'primary', size: 'M', id: 'sub-konfirm', testId: 'btn-sub-konfirm', disabled: !(keluarId && masukId), track: 'ST01 Konfirmasi Pergantian' }) +
+          ui.Button({ label: 'Selesai', variant: 'primary', size: 'M', id: 'sub-selesai', testId: 'btn-sub-selesai', track: 'ST01 Selesai Pergantian' });
+
+      box.innerHTML =
+        '<h3 class="card-title text-h4">Pergantian Pemain</h3>' +
+
+        '<div class="sub-pill-tabs">' +
+          ui.Button({ label: 'Tim Sendiri', variant: tabTim === 'sendiri' ? 'primary' : 'secondary', size: 'S', testId: 'sub-tab-sendiri', attrs: { 'data-sub-tim': 'sendiri' } }) +
+          ui.Button({ label: 'Tim Lawan', variant: tabTim === 'lawan' ? 'primary' : 'secondary', size: 'S', testId: 'sub-tab-lawan', attrs: { 'data-sub-tim': 'lawan' } }) +
         '</div>' +
 
-        '<div class="info-grid-2" style="margin-bottom:12px">' +
-          '<div>' +
-            '<div class="section-heading">Pemain Keluar (Di Lapangan)</div>' +
-            '<div style="display:flex;flex-direction:column;gap:6px">' +
+        (pesanSub ? ui.Toast.render(pesanSub) : '') +
+
+        '<div class="flex-grid-2 align-start">' +
+          '<div class="flex-col-sm">' +
+            '<div class="text-caption text-muted">Pemain Keluar</div>' +
+            '<div class="flex-col-sm">' +
               lapangan.map(function (p) {
-                return '<button type="button" class="btn btn-sm ' + (keluarId === p.id ? 'btn-primary' : 'btn-secondary') + '" style="justify-content:flex-start" data-sub-out="' + p.id + '">#' + p.nomor + ' ' + p.nama + '</button>';
+                var aktif = keluarId === p.id;
+                return ui.Button({
+                  variant: 'secondary',
+                  size: 'M',
+                  alignStart: true,
+                  fullWidth: true,
+                  className: aktif ? 'btn-player-selected' : '',
+                  testId: 'sub-out-' + p.nomor,
+                  attrs: { 'data-sub-out': p.id },
+                  html: '<span class="jersey-num jersey-num-sm text-caption-semibold">' + p.nomor + '</span><span>' + p.nama + '</span>'
+                });
               }).join('') +
             '</div>' +
           '</div>' +
-          '<div>' +
-            '<div class="section-heading">Pemain Masuk (Bangku Cadangan)</div>' +
-            '<div style="display:flex;flex-direction:column;gap:6px">' +
-              (bangku.length === 0 ? '<span class="helper-text">Tidak ada pemain cadangan.</span>' : bangku.map(function (p) {
-                return '<button type="button" class="btn btn-sm ' + (masukId === p.id ? 'btn-primary' : 'btn-secondary') + '" style="justify-content:flex-start" data-sub-in="' + p.id + '">#' + p.nomor + ' ' + p.nama + '</button>';
+          '<div class="flex-col-sm">' +
+            '<div class="text-caption text-muted">Pemain Masuk</div>' +
+            '<div class="flex-col-sm">' +
+              (bangku.length === 0 ? '<span class="text-caption text-muted">Tidak ada pemain cadangan.</span>' : bangku.map(function (p) {
+                var aktif = masukId === p.id;
+                return ui.Button({
+                  variant: 'secondary',
+                  size: 'M',
+                  alignStart: true,
+                  fullWidth: true,
+                  className: aktif ? 'btn-player-selected' : '',
+                  testId: 'sub-in-' + p.nomor,
+                  attrs: { 'data-sub-in': p.id },
+                  html: '<span class="jersey-num jersey-num-sm text-caption-semibold">' + p.nomor + '</span><span>' + p.nama + '</span>'
+                });
               }).join('')) +
             '</div>' +
           '</div>' +
         '</div>' +
 
-        '<div class="modal-actions">' +
-          '<button type="button" class="btn btn-secondary" id="sub-batal">Batal</button>' +
-          '<button type="button" class="btn btn-primary" id="sub-konfirm" ' + (keluarId && masukId ? '' : 'disabled') + ' data-track="ST01 Konfirmasi Pergantian">Konfirmasi Pergantian</button>' +
+        '<div class="profile-divider"></div>' +
+
+        '<div class="flex-between">' +
+          '<span class="text-body-small text-muted">' + hintTeks + '</span>' +
+          '<div class="flex-row-wrap">' + tombolAksi + '</div>' +
         '</div>';
 
       box.querySelectorAll('[data-sub-tim]').forEach(function (b) {
@@ -160,19 +267,29 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
       box.querySelectorAll('[data-sub-out]').forEach(function (b) {
         b.addEventListener('click', function () {
-          keluarId = b.getAttribute('data-sub-out');
+          var oid = b.getAttribute('data-sub-out');
+          keluarId = keluarId === oid ? null : oid;
           gambarModal(box, tutup);
         });
       });
 
       box.querySelectorAll('[data-sub-in]').forEach(function (b) {
         b.addEventListener('click', function () {
-          masukId = b.getAttribute('data-sub-in');
+          var iid = b.getAttribute('data-sub-in');
+          masukId = masukId === iid ? null : iid;
           gambarModal(box, tutup);
         });
       });
 
-      box.querySelector('#sub-batal').addEventListener('click', tutup);
+      var btnBatal = box.querySelector('#sub-batal');
+      if (btnBatal) btnBatal.addEventListener('click', tutup);
+
+      var btnSelesai = box.querySelector('#sub-selesai');
+      if (btnSelesai) btnSelesai.addEventListener('click', function () {
+        tutup();
+        onSelesai();
+      });
+
       box.querySelector('#sub-konfirm').addEventListener('click', function () {
         var pOut = roster.find(function (p) { return p.id === keluarId; });
         var pIn = roster.find(function (p) { return p.id === masukId; });
@@ -181,209 +298,383 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           pIn.diLapangan = true;
           pIn.pernahTurun = true;
           if (sesi.terpilih && sesi.terpilih.id === pOut.id) sesi.terpilih = null;
-          sesi.riwayat.unshift({
-            id: 'lg_sub_' + Date.now(),
-            waktu: waktuSekarang(),
-            tim: tabTim,
-            playerId: pIn.id,
-            nomor: pIn.nomor,
-            nama: pIn.nama,
-            kejadian: 'Masuk menggantikan #' + pOut.nomor + ' ' + pOut.nama,
-            adalahPergantian: true,
-            tersimpan: sesi.online
-          });
-          sesi.pesanSimpan = 'Pergantian pemain dicatat: #' + pIn.nomor + ' ' + pIn.nama + ' masuk.';
+          sudahGanti = true;
+          pesanSub = 'Pergantian dicatat: #' + pOut.nomor + ' ' + pOut.nama + ' keluar, #' + pIn.nomor + ' ' + pIn.nama + ' masuk. Pilih pemain berikutnya atau tutup dengan Selesai.';
+          keluarId = null;
+          masukId = null;
+          gambarModal(box, tutup);
         }
-        tutup();
-        onSelesai();
       });
     }
 
-    window.Spiritz.bukaModal('', gambarModal);
+    ui.Modal.open({ wide: true, onMount: gambarModal });
+  }
+
+  // Modal Menunggu Koneksi saat Akhiri Pertandingan dalam keadaan offline (otomatis lanjut setelah 3 detik, tanpa tombol)
+  function bukaModalMenungguKoneksi(pendingList) {
+    var ui = window.Spiritz.ui;
+    var totalPending = pendingList.length;
+    var tersimpanCount = 0;
+
+    function gambarMenunggu(box) {
+      box.innerHTML =
+        '<div class="flex-col">' +
+          '<div class="spinner-ring"></div>' +
+          '<h3 class="card-title text-h4">Menunggu koneksi untuk menyimpan ' + totalPending + ' catatan</h3>' +
+          '<p class="card-subtitle text-body-small">Pertandingan baru ditandai selesai setelah semua catatan tersimpan. Jangan tutup halaman ini; penyimpanan berjalan otomatis begitu koneksi kembali.</p>' +
+          '<div class="text-body-small-semibold tabular-nums">' + tersimpanCount + ' dari ' + totalPending + ' catatan tersimpan</div>' +
+        '</div>';
+    }
+
+    ui.Modal.open({
+      closable: false,
+      onMount: function (box) {
+        gambarMenunggu(box);
+        setTimeout(function () {
+          sesi.online = true;
+          pendingList.forEach(function (r) { r.tersimpan = true; });
+          tersimpanCount = totalPending;
+          gambarMenunggu(box);
+          setTimeout(function () {
+            selesaikanDanSimpanPertandingan();
+          }, 300);
+        }, 3000);
+      }
+    });
   }
 
   // Render Halaman Live Pencatatan (ST01-B)
   function renderLive(container) {
     if (!sesi) {
-      // Jika user masuk langsung, mulai sesi contoh cepat dari wizard default
       if (window.Spiritz.pages.st01a) window.Spiritz.pages.st01a.inisialisasiWizardBaru();
       window.Spiritz.navigate('st01-wizard');
       return;
     }
 
     var utils = window.Spiritz.utils;
-    var box = hitungBoxScoreDariRiwayat();
-    var belumTersimpan = sesi.riwayat.filter(function (r) { return !r.tersimpan; }).length;
+    var ui = window.Spiritz.ui;
+    var belumTersimpan = sesi.riwayat.filter(function (r) { return !r.tersimpan && !r.dihapus; }).length;
 
     var pemainDipilih = null;
     if (sesi.terpilih) {
       var rstr = sesi.terpilih.tim === 'sendiri' ? sesi.timSendiri : sesi.timLawan;
-      pemainDipilih = rstr.find(function (p) { return p.id === sesi.terpilih.id; }) || null;
+      pemainDipilih = rstr.find(function (p) { return p.id === sesi.terpilih.id && p.diLapangan; }) || null;
+      if (!pemainDipilih) sesi.terpilih = null;
     }
 
     function renderDaftarKolom(roster, kodeTim) {
       var lapangan = roster.filter(function (p) { return p.diLapangan; });
-      var bangku = roster.filter(function (p) { return !p.diLapangan; });
+      var bangku = urutNomor(roster.filter(function (p) { return !p.diLapangan; }));
 
       return (
-        '<div class="section-heading">Di Lapangan (5)</div>' +
-        '<div style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px">' +
-          lapangan.map(function (p) {
-            var aktif = sesi.terpilih && sesi.terpilih.tim === kodeTim && sesi.terpilih.id === p.id;
-            return (
-              '<button type="button" class="btn ' + (aktif ? 'btn-primary' : 'btn-secondary') + '" style="justify-content:flex-start;width:100%" data-pilih-live="' + kodeTim + ':' + p.id + '" data-track="ST01 Pilih Pemain #' + p.nomor + '">' +
-                '<span class="jersey-num" style="' + (aktif ? 'background:rgba(255,255,255,.22);color:#fff' : '') + '">' + p.nomor + '</span>' +
-                '<span style="overflow:hidden;text-overflow:ellipsis">' + p.nama + '</span>' +
-              '</button>'
-            );
-          }).join('') +
+        '<div class="flex-col-sm">' +
+          '<div class="text-caption text-muted">Di Lapangan</div>' +
+          '<div class="flex-col-sm">' +
+            lapangan.map(function (p) {
+              var aktif = sesi.terpilih && sesi.terpilih.tim === kodeTim && sesi.terpilih.id === p.id;
+              return ui.Button({
+                variant: 'secondary',
+                size: 'M',
+                fullWidth: true,
+                alignStart: true,
+                className: aktif ? 'btn-player-selected' : '',
+                testId: 'btn-player-' + kodeTim + '-' + p.nomor,
+                attrs: { 'data-pilih-live': kodeTim + ':' + p.id },
+                track: 'ST01 Pilih Pemain #' + p.nomor,
+                html: '<span class="jersey-num jersey-num-sm text-caption-semibold">' + p.nomor + '</span><span>' + p.nama + '</span>'
+              });
+            }).join('') +
+          '</div>' +
         '</div>' +
-        '<div class="section-heading">Di Bangku Cadangan (' + bangku.length + ')</div>' +
-        '<div style="display:flex;flex-direction:column;gap:5px">' +
-          (bangku.length === 0 ? '<span class="helper-text">Tidak ada cadangan</span>' : bangku.map(function (p) {
-            return '<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:var(--bg-subtle);color:var(--text-secondary);font-size:13px"><span class="jersey-num" style="width:24px;height:24px;font-size:12px">' + p.nomor + '</span><span>' + p.nama + '</span></div>';
-          }).join('')) +
+
+        '<div class="flex-col-sm">' +
+          '<div class="text-caption text-muted">Di Bangku Cadangan</div>' +
+          '<div class="flex-col-sm">' +
+            (bangku.length === 0 ? '<span class="text-caption text-muted">Tidak ada cadangan</span>' : bangku.map(function (p) {
+              return '<div class="live-bench-item text-body-small"><span class="jersey-num jersey-num-sm text-caption-semibold">' + p.nomor + '</span><span>' + p.nama + '</span></div>';
+            }).join('')) +
+          '</div>' +
         '</div>'
       );
     }
+
+    // Opsi dropdown pemain untuk mode Ubah Catatan inline
+    var opsiPemainEdit = sesi.timSendiri.map(function (p) {
+      return { value: 'sendiri:' + p.id, label: '#' + p.nomor + ' ' + p.nama };
+    }).concat(sesi.timLawan.map(function (p) {
+      return { value: 'lawan:' + p.id, label: '#' + p.nomor + ' ' + p.nama + ' (' + sesi.lawan + ')' };
+    }));
 
     var riwayatHtml = sesi.riwayat.length === 0
       ? '<tr><td colspan="4" class="empty-cell">Belum ada kejadian dicatat. Pilih pemain di lapangan lalu klik kejadian.</td></tr>'
       : sesi.riwayat.map(function (ev) {
           var labelTim = ev.tim === 'sendiri' ? 'Tim Sendiri' : 'Tim Lawan';
-          var badgeSync = ev.tersimpan ? '' : ' <span class="badge badge-warning">Belum tersimpan</span>';
 
-          // Mode Ubah Catatan inline (Skeleton Board 112)
-          if (sesi.editLogId === ev.id && !ev.adalahPergantian) {
-            var tombolOpsi = SEMUA_KEJADIAN.map(function (k) {
-              return '<button type="button" class="btn btn-sm ' + (sesi.editKejadianTemp === k ? 'btn-primary' : 'btn-secondary') + '" data-edit-kj="' + k + '">' + k + '</button>';
-            }).join('');
+          // Mode Ubah Catatan inline (Layar 7, 8, 9)
+          if (sesi.editLogId === ev.id && !ev.dihapus) {
+            var keyAsli = ev.tim + ':' + ev.playerId;
+            var adaPerubahan = (sesi.editPemainKey !== keyAsli) || (sesi.editKejadianTemp !== ev.kejadian);
+
+            function renderTombolEditKj(daftar) {
+              return daftar.map(function (k) {
+                var aktif = sesi.editKejadianTemp === k;
+                return ui.Button({
+                  label: k,
+                  variant: aktif ? 'primary' : 'secondary',
+                  size: 'S',
+                  testId: 'edit-kj-' + k.toLowerCase().replace(/\s+/g, '-'),
+                  attrs: { 'data-edit-kj': k }
+                });
+              }).join('');
+            }
 
             return (
-              '<tr style="background:var(--primary-soft)">' +
-                '<td colspan="4" style="padding:14px">' +
-                  '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px">' +
-                    '<div><strong>Ubah catatan (' + ev.waktu + ')</strong> · #' + ev.nomor + ' ' + ev.nama + ' (' + labelTim + ')</div>' +
-                    '<div style="display:flex;gap:8px">' +
-                      '<button type="button" class="btn btn-danger-soft btn-sm" data-hapus-log="' + ev.id + '" data-track="ST01 Hapus Catatan">Hapus catatan</button>' +
-                      '<button type="button" class="btn btn-secondary btn-sm" id="tutup-edit-log">Tutup</button>' +
-                      '<button type="button" class="btn btn-primary btn-sm" data-simpan-log="' + ev.id + '" data-track="ST01 Simpan Ubah Catatan">Simpan</button>' +
+              '<tr>' +
+                '<td colspan="4">' +
+                  '<div class="inline-edit-panel">' +
+                    '<div class="inline-edit-top">' +
+                      '<div class="flex-col-sm">' +
+                        '<strong class="text-body-small-semibold tabular-nums">' + ev.waktu + '</strong>' +
+                        '<span class="text-caption text-muted">Ubah catatan</span>' +
+                      '</div>' +
+                      ui.Dropdown({
+                        id: 'edit-log-pemain',
+                        label: 'Pemain',
+                        options: opsiPemainEdit,
+                        value: sesi.editPemainKey,
+                        grow: true
+                      }) +
+                      '<div class="flex-row-wrap">' +
+                        ui.Button({ label: 'Hapus catatan', variant: 'link', testId: 'btn-hapus-catatan', attrs: { 'data-hapus-log': ev.id }, track: 'ST01 Hapus Catatan' }) +
+                        ui.Button({ label: 'Tutup', variant: 'secondary', size: 'S', id: 'tutup-edit-log', testId: 'btn-tutup-edit' }) +
+                        ui.Button({ label: 'Simpan', variant: 'primary', size: 'S', disabled: !adaPerubahan, testId: 'btn-simpan-edit', attrs: { 'data-simpan-log': ev.id }, track: 'ST01 Simpan Ubah Catatan' }) +
+                      '</div>' +
+                    '</div>' +
+                    '<div class="inline-edit-events">' +
+                      '<span class="text-caption text-muted">Kejadian</span>' +
+                      renderTombolEditKj(KEJADIAN_SERANGAN) +
+                      '<span class="inline-edit-sep"></span>' +
+                      renderTombolEditKj(KEJADIAN_PERTAHANAN) +
+                      '<span class="inline-edit-sep"></span>' +
+                      renderTombolEditKj(KEJADIAN_KESALAHAN) +
                     '</div>' +
                   '</div>' +
-                  '<div style="display:flex;gap:6px;flex-wrap:wrap">' + tombolOpsi + '</div>' +
                 '</td>' +
               '</tr>'
             );
           }
 
+          // Baris catatan yang sudah dihapus (tetap terlihat dengan coretan + Chip Dihapus — Layar 11)
+          if (ev.dihapus) {
+            return (
+              '<tr class="row-deleted">' +
+                '<td class="text-strike tabular-nums">' + ev.waktu + '</td>' +
+                '<td class="text-strike">#' + ev.nomor + ' ' + ev.nama + ' (' + labelTim + ')</td>' +
+                '<td>' + ev.kejadian + '</td>' +
+                '<td class="action-col"><div class="flex-end">' + ui.Chip({ label: 'Dihapus', variant: 'default' }) + '<span class="text-subtle">›</span></div></td>' +
+              '</tr>'
+            );
+          }
+
+          var isBaru = sesi.baruDicatatId === ev.id;
+          var chips = '';
+          if (isBaru) chips += '<span class="text-caption text-muted">Baru dicatat</span>';
+          if (ev.diubah) chips += ui.Chip({ label: 'Diubah', variant: 'default' });
+          if (!ev.tersimpan) chips += ui.Chip({ label: 'Belum tersimpan', variant: 'default' });
+
           return (
-            '<tr style="cursor:' + (ev.adalahPergantian ? 'default' : 'pointer') + '" ' + (ev.adalahPergantian ? '' : 'data-buka-edit="' + ev.id + '"') + '>' +
-              '<td><strong>' + ev.waktu + '</strong></td>' +
-              '<td>#' + ev.nomor + ' ' + ev.nama + ' <span style="color:var(--text-secondary)">(' + labelTim + ')</span></td>' +
-              '<td><span class="badge ' + (ev.adalahPergantian ? 'badge-neutral' : 'badge-primary') + '">' + ev.kejadian + '</span>' + badgeSync + '</td>' +
-              '<td class="num" style="color:var(--text-muted)">' + (ev.adalahPergantian ? '' : 'Ubah ›') + '</td>' +
+            '<tr class="row-clickable' + (isBaru ? ' row-new' : '') + '" data-buka-edit="' + ev.id + '" data-testid="row-catatan-' + ev.id + '">' +
+              '<td class="tabular-nums">' + (isBaru || ev.diubah ? '<strong>' + ev.waktu + '</strong>' : ev.waktu) + '</td>' +
+              '<td>' + (isBaru || ev.diubah ? '<strong>#' + ev.nomor + ' ' + ev.nama + ' (' + labelTim + ')</strong>' : '#' + ev.nomor + ' ' + ev.nama + ' (' + labelTim + ')') + '</td>' +
+              '<td><strong>' + ev.kejadian + '</strong></td>' +
+              '<td class="action-col"><div class="flex-end">' + chips + '<span class="text-subtle">›</span></div></td>' +
             '</tr>'
           );
         }).join('');
 
-    container.innerHTML =
-      '<div class="page-header" style="margin-bottom:14px">' +
-        '<div>' +
-          '<h1 class="page-title">Pencatatan Pertandingan</h1>' +
-          '<p class="page-subtitle">' + utils.formatTanggal(sesi.tanggal, false) + ' · Melawan <strong>' + sesi.lawan + '</strong> · ' + sesi.tempat + ' (' + sesi.jenis + ')</p>' +
-        '</div>' +
-        '<div class="page-actions">' +
-          '<span class="badge ' + (belumTersimpan === 0 && sesi.online ? 'badge-success' : 'badge-warning') + '" style="padding:7px 12px">' +
-            (sesi.online ? '● Tersimpan' : '● Belum tersimpan (' + belumTersimpan + ')') +
-          '</span>' +
-          '<button type="button" class="btn btn-secondary btn-sm" id="btn-simulasi-koneksi" data-track="ST01 Toggle Koneksi">' +
-            (sesi.online ? 'Simulasi Offline' : 'Pulihkan Koneksi') +
-          '</button>' +
-          '<button type="button" class="btn btn-danger" id="btn-akhiri-laga" data-track="ST01 Akhiri Pertandingan">Akhiri Pertandingan</button>' +
-        '</div>' +
-      '</div>' +
+    // Status header kanan Riwayat Catatan
+    var riwayatHeaderKanan = sesi.pesanRiwayat
+      ? ui.Toast.render(sesi.pesanRiwayat, { block: false, variant: sesi.pesanRiwayatTipe || 'success' })
+      : (sesi.editLogId
+          ? '<span class="text-caption text-muted">1 catatan sedang diubah · pencatatan tetap bisa dilanjutkan</span>'
+          : '<span class="text-caption text-muted">Klik catatan untuk memperbaikinya</span>');
 
-      // Papan skor real-time
-      '<div class="card" style="margin-bottom:16px;padding:16px 24px;background:var(--bg-sidebar);color:#fff;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px">' +
-        '<div style="display:flex;align-items:center;gap:20px">' +
-          '<div><div style="font-size:11px;letter-spacing:.06em;color:#94A3B8">TIM BASKET SPIRITZ</div><div style="font-size:32px;font-weight:700;color:var(--primary)">' + box.skorSendiri + '</div></div>' +
-          '<div style="font-size:22px;color:#475569">:</div>' +
-          '<div><div style="font-size:11px;letter-spacing:.06em;color:#94A3B8">' + sesi.lawan.toUpperCase() + '</div><div style="font-size:32px;font-weight:700">' + box.skorLawan + '</div></div>' +
+    // Status koneksi kanan atas (klik untuk simulasi offline/online)
+    var tampilOffline = !sesi.online || belumTersimpan > 0;
+    var syncStatusHtml =
+      '<button type="button" class="sync-status-btn text-body-small-semibold' + (tampilOffline ? ' is-offline' : '') + '" id="btn-simulasi-koneksi" data-testid="btn-toggle-koneksi" data-track="ST01 Toggle Koneksi" title="Klik untuk simulasi koneksi offline / online">' +
+        ui.icon(tampilOffline ? 'clock' : 'cloudCheck', 20) +
+        '<span>' + (tampilOffline ? 'Belum tersimpan (' + belumTersimpan + ')' : 'Tersimpan') + '</span>' +
+      '</button>';
+
+    var eventReadyCls = pemainDipilih ? 'btn-event-ready' : '';
+
+    container.innerHTML =
+      '<div class="flex-col-sm">' +
+        '<div class="page-header">' +
+          '<div class="page-header-copy">' +
+            '<h1 class="page-title text-h3">Pencatatan Pertandingan</h1>' +
+            '<div class="live-meta-row text-body-small">' +
+              '<span><span class="text-muted">Tanggal</span> <strong>' + utils.formatTanggal(sesi.tanggal, false) + '</strong></span>' +
+              '<span><span class="text-muted">Lawan</span> <strong>' + sesi.lawan + '</strong></span>' +
+              '<span><span class="text-muted">Tempat</span> <strong>' + sesi.tempat + '</strong></span>' +
+              '<span><span class="text-muted">Jenis Pertandingan</span> <strong>' + sesi.jenis + '</strong></span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="page-actions">' +
+            syncStatusHtml +
+            ui.Button({ label: 'Akhiri Pertandingan', variant: 'secondary', size: 'M', id: 'btn-akhiri-laga', testId: 'btn-akhiri-pertandingan', track: 'ST01 Akhiri Pertandingan' }) +
+          '</div>' +
         '</div>' +
-        '<span class="badge badge-primary">Status Pertandingan: Sedang berlangsung</span>' +
+        '<div class="text-body-small"><span class="text-muted">Status Pertandingan</span> <strong>Sedang berlangsung</strong></div>' +
       '</div>' +
 
       (!sesi.online
-        ? '<div class="alert alert-warning"><span>Koneksi terputus. Pencatatan tetap diproses dan akan disimpan saat koneksi tersedia.</span></div>'
+        ? ui.Banner({ message: 'Koneksi terputus. Pencatatan tetap diproses dan akan disimpan saat koneksi tersedia.', variant: 'info' })
         : '') +
 
-      (sesi.pesanSimpan
-        ? '<div class="alert alert-success"><span>' + sesi.pesanSimpan + '</span></div>'
-        : '') +
+      // Layout 3 kolom flexbox sesuai Skeleton & Hi-Fi ST01-B
+      '<div class="live-layout">' +
+        ui.Card({
+          title: 'Tim Sendiri',
+          className: 'live-col-team',
+          content: renderDaftarKolom(sesi.timSendiri, 'sendiri')
+        }) +
 
-      // Grid 3 kolom sesuai Skeleton ST01-B
-      '<div style="display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:16px;align-items:start;margin-bottom:20px">' +
-        '<div class="card" style="padding:16px">' +
-          '<h2 class="card-title" style="font-size:16px;margin-bottom:12px">Tim Sendiri</h2>' +
-          renderDaftarKolom(sesi.timSendiri, 'sendiri') +
-        '</div>' +
+        ui.Card({
+          title: 'Pencatatan',
+          subtitle: pemainDipilih
+            ? 'Pilih kejadian untuk <strong>#' + pemainDipilih.nomor + ' ' + pemainDipilih.nama + '</strong>'
+            : 'Pilih pemain di lapangan dulu',
+          className: 'live-col-center',
+          content:
+            '<div class="flex-col-sm">' +
+              '<div class="text-caption text-muted">Serangan</div>' +
+              '<div class="aksi-flex-2">' +
+                KEJADIAN_SERANGAN_UTAMA.map(function (k) {
+                  return ui.Button({
+                    label: k,
+                    variant: 'secondary',
+                    size: 'L',
+                    disabled: !pemainDipilih,
+                    className: eventReadyCls,
+                    testId: 'btn-catat-' + k.toLowerCase().replace(/\s+/g, '-'),
+                    attrs: { 'data-catat-kj': k },
+                    track: 'ST01 Catat ' + k
+                  });
+                }).join('') +
+              '</div>' +
+              ui.Button({
+                label: 'Assist',
+                variant: 'secondary',
+                size: 'L',
+                fullWidth: true,
+                disabled: !pemainDipilih,
+                className: eventReadyCls,
+                testId: 'btn-catat-assist',
+                attrs: { 'data-catat-kj': 'Assist' },
+                track: 'ST01 Catat Assist'
+              }) +
+              '<div class="aksi-flex-2">' +
+                KEJADIAN_SERANGAN_FT.map(function (k) {
+                  return ui.Button({
+                    label: k,
+                    variant: 'secondary',
+                    size: 'S',
+                    disabled: !pemainDipilih,
+                    className: eventReadyCls,
+                    testId: 'btn-catat-' + k.toLowerCase().replace(/\s+/g, '-'),
+                    attrs: { 'data-catat-kj': k },
+                    track: 'ST01 Catat ' + k
+                  });
+                }).join('') +
+              '</div>' +
+            '</div>' +
 
-        '<div class="card" style="padding:18px">' +
-          '<h2 class="card-title" style="font-size:16px">Pencatatan</h2>' +
-          '<p class="card-subtitle" style="margin-bottom:14px">' +
-            (pemainDipilih
-              ? 'Pilih kejadian untuk <strong style="color:var(--primary)">#' + pemainDipilih.nomor + ' ' + pemainDipilih.nama + '</strong>'
-              : 'Pilih pemain di lapangan dulu') +
-          '</p>' +
+            '<div class="flex-col-sm">' +
+              '<div class="text-caption text-muted">Pertahanan</div>' +
+              '<div class="live-defense-row">' +
+                ui.Button({
+                  label: 'Rebound',
+                  variant: 'secondary',
+                  size: 'L',
+                  disabled: !pemainDipilih,
+                  className: ('live-defense-main ' + eventReadyCls).trim(),
+                  testId: 'btn-catat-rebound',
+                  attrs: { 'data-catat-kj': 'Rebound' },
+                  track: 'ST01 Catat Rebound'
+                }) +
+                ui.Button({
+                  label: 'Steal',
+                  variant: 'secondary',
+                  size: 'L',
+                  disabled: !pemainDipilih,
+                  className: ('live-defense-sub ' + eventReadyCls).trim(),
+                  testId: 'btn-catat-steal',
+                  attrs: { 'data-catat-kj': 'Steal' },
+                  track: 'ST01 Catat Steal'
+                }) +
+                ui.Button({
+                  label: 'Block',
+                  variant: 'secondary',
+                  size: 'L',
+                  disabled: !pemainDipilih,
+                  className: ('live-defense-sub ' + eventReadyCls).trim(),
+                  testId: 'btn-catat-block',
+                  attrs: { 'data-catat-kj': 'Block' },
+                  track: 'ST01 Catat Block'
+                }) +
+              '</div>' +
+            '</div>' +
 
-          '<div class="section-heading">Serangan</div>' +
-          '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px">' +
-            KEJADIAN_SERANGAN.map(function (k) {
-              var aksen = k.indexOf('Masuk') !== -1 ? 'btn-primary' : 'btn-secondary';
-              return '<button type="button" class="btn ' + (pemainDipilih ? aksen : 'btn-secondary') + '" data-catat-kj="' + k + '" ' + (pemainDipilih ? '' : 'disabled') + ' data-track="ST01 Catat ' + k + '">' + k + '</button>';
-            }).join('') +
-          '</div>' +
+            '<div class="flex-col-sm">' +
+              '<div class="text-caption text-muted">Kesalahan</div>' +
+              ui.Button({
+                label: 'Turnover',
+                variant: 'secondary',
+                size: 'L',
+                fullWidth: true,
+                disabled: !pemainDipilih,
+                className: eventReadyCls,
+                testId: 'btn-catat-turnover',
+                attrs: { 'data-catat-kj': 'Turnover' },
+                track: 'ST01 Catat Turnover'
+              }) +
+            '</div>' +
 
-          '<div class="section-heading">Pertahanan</div>' +
-          '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">' +
-            KEJADIAN_PERTAHANAN.map(function (k) {
-              return '<button type="button" class="btn btn-secondary" data-catat-kj="' + k + '" ' + (pemainDipilih ? '' : 'disabled') + ' data-track="ST01 Catat ' + k + '">' + k + '</button>';
-            }).join('') +
-          '</div>' +
+            ui.Button({
+              label: 'Pergantian Pemain',
+              variant: 'secondary',
+              size: 'M',
+              fullWidth: true,
+              id: 'btn-pergantian',
+              testId: 'btn-pergantian-pemain',
+              track: 'ST01 Pergantian Pemain'
+            })
+        }) +
 
-          '<div class="section-heading">Kesalahan</div>' +
-          '<div style="margin-bottom:16px">' +
-            '<button type="button" class="btn btn-danger-soft" style="width:100%" data-catat-kj="Turnover" ' + (pemainDipilih ? '' : 'disabled') + ' data-track="ST01 Catat Turnover">Turnover</button>' +
-          '</div>' +
-
-          '<button type="button" class="btn btn-soft" style="width:100%" id="btn-pergantian" data-track="ST01 Pergantian Pemain">⇄ Pergantian Pemain</button>' +
-        '</div>' +
-
-        '<div class="card" style="padding:16px">' +
-          '<h2 class="card-title" style="font-size:16px;margin-bottom:12px">Tim Lawan · ' + sesi.lawan + '</h2>' +
-          renderDaftarKolom(sesi.timLawan, 'lawan') +
-        '</div>' +
+        ui.Card({
+          title: 'Tim Lawan <span class="text-muted">· ' + sesi.lawan + '</span>',
+          className: 'live-col-team',
+          content: renderDaftarKolom(sesi.timLawan, 'lawan')
+        }) +
       '</div>' +
 
-      // Riwayat catatan terbaru di atas
-      '<div class="card">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px">' +
-          '<div>' +
-            '<h2 class="card-title" style="margin:0">Riwayat Catatan · terbaru di atas</h2>' +
-            '<p class="helper-text" style="margin:2px 0 0">' +
-              (sesi.editLogId ? '1 catatan sedang diubah · pencatatan tetap bisa dilanjutkan.' : 'Klik catatan untuk memperbaikinya atau menghapusnya.') +
-            '</p>' +
+      ui.Card({
+        content:
+          '<div class="flex-between">' +
+            '<h2 class="card-title text-h4">Riwayat Catatan <span class="text-body-small text-muted">· terbaru di atas</span></h2>' +
+            riwayatHeaderKanan +
           '</div>' +
-        '</div>' +
-        '<div class="table-wrap">' +
-          '<table class="data-table">' +
-            '<thead><tr><th>Waktu Dicatat</th><th>Pemain</th><th>Kejadian</th><th class="num">Aksi</th></tr></thead>' +
-            '<tbody>' + riwayatHtml + '</tbody>' +
-          '</table>' +
-        '</div>' +
-      '</div>';
+          '<div class="riwayat-scroll">' +
+            ui.Table({
+              headHtml: '<tr><th>Waktu Dicatat</th><th>Pemain</th><th>Kejadian</th><th class="action-col"></th></tr>',
+              bodyHtml: riwayatHtml
+            }) +
+          '</div>'
+      });
 
-    // Pasang event pilih pemain di lapangan
+    // Event pilih pemain di lapangan
     container.querySelectorAll('[data-pilih-live]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var p = btn.getAttribute('data-pilih-live').split(':');
@@ -392,27 +683,32 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         } else {
           sesi.terpilih = { tim: p[0], id: p[1] };
         }
-        sesi.pesanSimpan = '';
         renderLive(container);
       });
     });
 
-    // Pasang event catat kejadian
+    // Event catat kejadian (tetap mempertahankan panel ubah catatan jika sedang terbuka — Layar 9)
     container.querySelectorAll('[data-catat-kj]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         if (!pemainDipilih) return;
         var kj = btn.getAttribute('data-catat-kj');
+        var labelTim = sesi.terpilih.tim === 'sendiri' ? 'Tim Sendiri' : 'Tim Lawan';
+        var newId = 'lg_' + Date.now() + '_' + Math.floor(Math.random() * 100);
         sesi.riwayat.unshift({
-          id: 'lg_' + Date.now() + '_' + Math.floor(Math.random() * 100),
+          id: newId,
           waktu: waktuSekarang(),
           tim: sesi.terpilih.tim,
           playerId: pemainDipilih.id,
           nomor: pemainDipilih.nomor,
           nama: pemainDipilih.nama,
           kejadian: kj,
-          tersimpan: sesi.online
+          tersimpan: sesi.online,
+          diubah: false,
+          dihapus: false
         });
-        sesi.pesanSimpan = 'Tercatat: #' + pemainDipilih.nomor + ' ' + pemainDipilih.nama + ' — ' + kj + (sesi.online ? '.' : ' (antrean offline).');
+        sesi.baruDicatatId = newId;
+        sesi.pesanRiwayat = kj + ' dicatat untuk #' + pemainDipilih.nomor + ' ' + pemainDipilih.nama + ' (' + labelTim + ')';
+        sesi.pesanRiwayatTipe = 'success';
         sesi.terpilih = null;
         renderLive(container);
       });
@@ -423,14 +719,16 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       bukaModalPergantian(function () { renderLive(container); });
     });
 
-    // Simulasi koneksi offline / online
+    // Simulasi koneksi offline / online (klik indikator Tersimpan / Belum tersimpan)
     document.getElementById('btn-simulasi-koneksi').addEventListener('click', function () {
       sesi.online = !sesi.online;
       if (sesi.online) {
         sesi.riwayat.forEach(function (r) { r.tersimpan = true; });
-        sesi.pesanSimpan = 'Koneksi pulih. Semua catatan yang tertunda berhasil disimpan.';
+        sesi.pesanRiwayat = 'Koneksi pulih. Semua catatan yang tertunda berhasil disimpan.';
+        sesi.pesanRiwayatTipe = 'success';
       } else {
-        sesi.pesanSimpan = '';
+        sesi.pesanRiwayat = '';
+        sesi.pesanRiwayatTipe = 'success';
       }
       renderLive(container);
     });
@@ -440,13 +738,25 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       tr.addEventListener('click', function () {
         var lid = tr.getAttribute('data-buka-edit');
         var item = sesi.riwayat.find(function (r) { return r.id === lid; });
-        if (!item) return;
+        if (!item || item.dihapus) return;
         sesi.editLogId = lid;
+        sesi.editPemainKey = item.tim + ':' + item.playerId;
         sesi.editKejadianTemp = item.kejadian;
+        sesi.pesanRiwayat = '';
         renderLive(container);
       });
     });
 
+    // Ubah pemain di dropdown inline edit
+    var selPemainEdit = document.getElementById('edit-log-pemain');
+    if (selPemainEdit) {
+      selPemainEdit.addEventListener('change', function (e) {
+        sesi.editPemainKey = e.target.value;
+        renderLive(container);
+      });
+    }
+
+    // Ubah kejadian di inline edit
     container.querySelectorAll('[data-edit-kj]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         sesi.editKejadianTemp = btn.getAttribute('data-edit-kj');
@@ -454,96 +764,122 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       });
     });
 
+    // Tutup inline edit tanpa menyimpan
     var btnTutupEdit = document.getElementById('tutup-edit-log');
-    if (btnTutupEdit) btnTutupEdit.addEventListener('click', function () {
-      sesi.editLogId = null;
-      renderLive(container);
-    });
+    if (btnTutupEdit) {
+      btnTutupEdit.addEventListener('click', function () {
+        sesi.editLogId = null;
+        renderLive(container);
+      });
+    }
 
+    // Simpan perubahan catatan inline (Layar 10)
     container.querySelectorAll('[data-simpan-log]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var lid = btn.getAttribute('data-simpan-log');
         var item = sesi.riwayat.find(function (r) { return r.id === lid; });
-        if (item && sesi.editKejadianTemp) {
+        if (item && sesi.editKejadianTemp && sesi.editPemainKey) {
+          var parts = sesi.editPemainKey.split(':');
+          var timBaru = parts[0];
+          var pidBaru = parts[1];
+          var daftarTim = timBaru === 'sendiri' ? sesi.timSendiri : sesi.timLawan;
+          var pBaru = daftarTim.find(function (p) { return p.id === pidBaru; });
+          if (pBaru) {
+            item.tim = timBaru;
+            item.playerId = pBaru.id;
+            item.nomor = pBaru.nomor;
+            item.nama = pBaru.nama;
+          }
           item.kejadian = sesi.editKejadianTemp;
+          item.diubah = true;
           item.tersimpan = sesi.online;
-          sesi.pesanSimpan = 'Catatan #' + item.nomor + ' ' + item.nama + ' berhasil diubah menjadi ' + item.kejadian + '.';
+          sesi.baruDicatatId = null;
+          sesi.pesanRiwayat = 'Catatan ' + item.waktu + ' diubah menjadi #' + item.nomor + ' ' + item.nama + ' · ' + item.kejadian;
+          sesi.pesanRiwayatTipe = 'success';
         }
         sesi.editLogId = null;
         renderLive(container);
       });
     });
 
+    // Hapus catatan WAJIB lewat modal konfirmasi (Aturan E.22 & Layar 11)
     container.querySelectorAll('[data-hapus-log]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var lid = btn.getAttribute('data-hapus-log');
-        sesi.riwayat = sesi.riwayat.filter(function (r) { return r.id !== lid; });
-        sesi.editLogId = null;
-        sesi.pesanSimpan = 'Catatan dihapus dan skor telah diperbarui.';
-        renderLive(container);
+        var item = sesi.riwayat.find(function (r) { return r.id === lid; });
+        if (!item) return;
+
+        ui.Modal.open({
+          title: 'Hapus catatan?',
+          subtitle: 'Catatan ' + item.waktu + ' (' + item.kejadian + ' · #' + item.nomor + ' ' + item.nama + ') akan ditandai dihapus dan tidak dihitung ke statistik pertandingan.',
+          actionsHtml:
+            ui.Button({ label: 'Batal', variant: 'secondary', size: 'M', id: 'hapus-log-batal', testId: 'btn-hapus-log-batal' }) +
+            ui.Button({ label: 'Ya, Hapus Catatan', variant: 'primary', size: 'M', id: 'hapus-log-ya', testId: 'btn-hapus-log-ya' }),
+          onMount: function (box, tutup) {
+            box.querySelector('#hapus-log-batal').addEventListener('click', tutup);
+            box.querySelector('#hapus-log-ya').addEventListener('click', function () {
+              item.dihapus = true;
+              sesi.editLogId = null;
+              sesi.baruDicatatId = null;
+              sesi.pesanRiwayat = 'Catatan ' + item.waktu + ' (' + item.kejadian + ' · #' + item.nomor + ' ' + item.nama + ') dihapus';
+              sesi.pesanRiwayatTipe = 'neutral';
+              tutup();
+              renderLive(container);
+            });
+          }
+        });
       });
     });
 
-    // Konfirmasi akhiri pertandingan (Skeleton Board 121)
+    // Konfirmasi akhiri pertandingan (Layar 13 & Layar 14)
     document.getElementById('btn-akhiri-laga').addEventListener('click', function () {
-      var pending = sesi.riwayat.filter(function (r) { return !r.tersimpan; }).length;
-      window.Spiritz.bukaModal(
-        '<h3 class="card-title">Akhiri pertandingan?</h3>' +
-        '<p class="card-subtitle">Pertandingan akan ditandai selesai dan statistik akhir kedua tim disimpan.' +
-          (pending > 0 ? ' Ada <strong>' + pending + ' catatan</strong> yang belum tersimpan; catatan itu disimpan dulu sebelum pertandingan selesai.' : '') +
-        '</p>' +
-        '<div class="modal-actions">' +
-          '<button type="button" class="btn btn-secondary" id="akhiri-batal">Batal</button>' +
-          '<button type="button" class="btn btn-danger" id="akhiri-ya" data-track="ST01 Ya Akhiri Pertandingan">Ya, Akhiri Pertandingan</button>' +
-        '</div>',
-        function (modalBox, tutup) {
+      var pendingList = sesi.riwayat.filter(function (r) { return !r.tersimpan && !r.dihapus; });
+      var pending = pendingList.length;
+
+      ui.Modal.open({
+        title: 'Akhiri pertandingan?',
+        subtitle: 'Pertandingan akan ditandai selesai dan statistik akhir kedua tim disimpan.' +
+          (pending > 0 ? ' Ada ' + pending + ' catatan yang belum tersimpan; catatan itu disimpan dulu sebelum pertandingan selesai.' : ''),
+        actionsHtml:
+          ui.Button({ label: 'Batal', variant: 'secondary', size: 'M', id: 'akhiri-batal', testId: 'btn-akhiri-batal' }) +
+          ui.Button({ label: 'Ya, Akhiri Pertandingan', variant: 'primary', size: 'M', id: 'akhiri-ya', testId: 'btn-akhiri-ya', track: 'ST01 Ya Akhiri Pertandingan' }),
+        onMount: function (modalBox, tutup) {
           modalBox.querySelector('#akhiri-batal').addEventListener('click', tutup);
           modalBox.querySelector('#akhiri-ya').addEventListener('click', function () {
-            sesi.riwayat.forEach(function (r) { r.tersimpan = true; });
-            var finalBox = hitungBoxScoreDariRiwayat();
-            var idBaru = 'm_baru_' + Date.now();
-            window.Spiritz.data.pertandinganTim.unshift({
-              id: idBaru,
-              tanggal: sesi.tanggal,
-              lawan: sesi.lawan,
-              tempat: sesi.tempat,
-              jenis: sesi.jenis,
-              status: 'Selesai',
-              timSendiri: finalBox.sendiri,
-              timLawan: finalBox.lawan,
-              riwayatCatatan: sesi.riwayat.map(function (r) {
-                return {
-                  id: r.id, waktu: r.waktu,
-                  tim: r.tim === 'sendiri' ? 'Tim Sendiri' : 'Tim Lawan',
-                  nomor: r.nomor, nama: r.nama, kejadian: r.kejadian
-                };
-              })
-            });
-            matchSelesaiId = idBaru;
-            tutup();
-            window.Spiritz.navigate('st01-selesai');
+            if (!sesi.online && pending > 0) {
+              bukaModalMenungguKoneksi(pendingList);
+            } else {
+              selesaikanDanSimpanPertandingan();
+            }
           });
         }
-      );
+      });
     });
   }
 
-  // Layar Pertandingan Selesai (Skeleton Board 123)
+  // Layar Pertandingan Selesai (Layar 15)
   function renderSelesai(container) {
     var utils = window.Spiritz.utils;
+    var ui = window.Spiritz.ui;
     var match = window.Spiritz.data.pertandinganTim.find(function (m) { return m.id === matchSelesaiId; }) || window.Spiritz.data.pertandinganTim[0];
 
-    container.innerHTML =
-      '<div class="card empty-state" style="max-width:620px;margin:32px auto;border-style:solid">' +
-        '<div style="width:64px;height:64px;border-radius:50%;background:var(--success-bg);color:var(--success);font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 16px">✓</div>' +
-        '<h3>Pertandingan selesai</h3>' +
-        '<p><strong>vs ' + match.lawan + ' · ' + utils.formatTanggal(match.tanggal, false) + '</strong><br/>Statistik akhir kedua tim dan status turun bermain tiap pemain sudah tersimpan.</p>' +
-        '<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">' +
-          '<button type="button" class="btn btn-primary" id="st01-lihat-hasil">Lihat Hasil Pertandingan</button>' +
-          '<button type="button" class="btn btn-soft" id="st01-catat-baru">Catat Pertandingan Baru</button>' +
-          '<button type="button" class="btn btn-secondary" id="st01-ke-daftar">Kembali ke Daftar Pertandingan</button>' +
+    container.innerHTML = ui.Card({
+      className: 'empty-state success-card',
+      content:
+        '<div class="success-icon-light text-h4">✓</div>' +
+        '<div class="flex-col-sm">' +
+          '<h1 class="page-title text-h3">Pertandingan selesai</h1>' +
+          '<p class="text-body text-muted">vs ' + match.lawan + ' · ' + utils.formatTanggal(match.tanggal, false) + '</p>' +
         '</div>' +
-      '</div>';
+        '<p class="text-body-small text-muted">Statistik akhir kedua tim dan status turun bermain tiap pemain sudah tersimpan.</p>' +
+        '<div class="flex-center">' +
+          ui.Button({ label: 'Lihat Hasil Pertandingan', variant: 'secondary', size: 'M', id: 'st01-lihat-hasil', testId: 'btn-lihat-hasil' }) +
+          ui.Button({ label: 'Catat Pertandingan Baru', variant: 'primary', size: 'M', id: 'st01-catat-baru', testId: 'btn-catat-baru' }) +
+        '</div>' +
+        '<div>' +
+          ui.Button({ label: 'Kembali ke Daftar Pertandingan', variant: 'link', id: 'st01-ke-daftar', testId: 'btn-kembali-daftar' }) +
+        '</div>'
+    });
 
     document.getElementById('st01-lihat-hasil').addEventListener('click', function () {
       window.Spiritz.navigate('st01-hasil', { matchId: match.id });

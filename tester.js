@@ -182,6 +182,7 @@ window.Spiritz = window.Spiritz || {};
   function renderPanel() {
     var root = document.getElementById('tester-root');
     if (!root || !aktif) return;
+    var ui = window.Spiritz.ui;
 
     var berjalan = Boolean(state.taskAktif);
     var opsiHtml = DAFTAR_TASK.map(function (t) {
@@ -190,11 +191,11 @@ window.Spiritz = window.Spiritz || {};
     }).join('');
 
     var riwayatHtml = state.riwayatHasil.length === 0
-      ? '<div style="color:#94A3B8">Belum ada task selesai dicatat.</div>'
+      ? '<div class="text-caption text-on-dark-muted">Belum ada task selesai dicatat.</div>'
       : state.riwayatHasil.map(function (r) {
-          return '<div class="tester-log-item">' +
+          return '<div class="tester-log-item text-caption">' +
             '<span><strong>' + r.taskId + '</strong> (' + r.durasiDetik + 'd)</span>' +
-            '<span>Klik: ' + r.totalKlik + ' · Salah: <strong style="color:#FCA5A5">' + r.klikSalah + '</strong></span>' +
+            '<span>Klik: ' + r.totalKlik + ' · Salah: <strong class="text-error">' + r.klikSalah + '</strong></span>' +
           '</div>';
         }).join('');
 
@@ -202,31 +203,31 @@ window.Spiritz = window.Spiritz || {};
       '<div class="tester-dock ' + (state.collapsed ? 'collapsed' : '') + '">' +
         '<div class="tester-header" id="tester-toggle">' +
           '<div class="tester-title">' +
-            '<span>Pencatat Testing</span>' +
-            '<span class="tester-pill">' + (berjalan ? 'BERJALAN' : state.riwayatHasil.length + ' selesai') + '</span>' +
+            '<span class="text-body-small-semibold">Pencatat Testing</span>' +
+            ui.Chip({ label: berjalan ? 'BERJALAN' : state.riwayatHasil.length + ' selesai', variant: 'accent' }) +
           '</div>' +
-          '<span>' + (state.collapsed ? '▲' : '▼') + '</span>' +
+          '<span class="text-caption">' + (state.collapsed ? '▲' : '▼') + '</span>' +
         '</div>' +
         '<div class="tester-body">' +
-          '<div>' +
-            '<label style="display:block;font-size:11px;color:#94A3B8;margin-bottom:4px">Pilih Task Pengujian</label>' +
-            '<select id="tester-task-select" class="tester-select" ' + (berjalan ? 'disabled' : '') + '>' + opsiHtml + '</select>' +
+          '<div class="flex-col-sm">' +
+            '<label class="text-overline text-on-dark-muted" for="tester-task-select">Pilih Task Pengujian</label>' +
+            '<select id="tester-task-select" class="tester-select text-body-small" ' + (berjalan ? 'disabled' : '') + '>' + opsiHtml + '</select>' +
           '</div>' +
           '<div class="tester-metrics">' +
-            '<div class="tester-metric"><span>Waktu</span><strong id="tester-waktu">' + (berjalan ? formatDurasi(Date.now() - state.taskAktif.mulaiMs) : '00:00.0') + '</strong></div>' +
-            '<div class="tester-metric"><span>Total Klik</span><strong id="tester-klik">' + (berjalan ? state.taskAktif.totalKlik : '0') + '</strong></div>' +
-            '<div class="tester-metric"><span>Klik Salah</span><strong id="tester-salah" style="color:#FCA5A5">' + (berjalan ? state.taskAktif.klikSalah : '0') + '</strong></div>' +
+            '<div class="tester-metric"><span class="text-overline text-on-dark-muted">Waktu</span><strong class="text-h5 tabular-nums" id="tester-waktu">' + (berjalan ? formatDurasi(Date.now() - state.taskAktif.mulaiMs) : '00:00.0') + '</strong></div>' +
+            '<div class="tester-metric"><span class="text-overline text-on-dark-muted">Total Klik</span><strong class="text-h5 tabular-nums" id="tester-klik">' + (berjalan ? state.taskAktif.totalKlik : '0') + '</strong></div>' +
+            '<div class="tester-metric"><span class="text-overline text-on-dark-muted">Klik Salah</span><strong class="text-h5 tabular-nums text-error" id="tester-salah">' + (berjalan ? state.taskAktif.klikSalah : '0') + '</strong></div>' +
           '</div>' +
           '<div class="tester-actions">' +
             (!berjalan
-              ? '<button type="button" class="btn btn-primary" id="btn-tester-start">Mulai Task</button>'
-              : '<button type="button" class="btn btn-primary" id="btn-tester-stop">Selesai Task</button>' +
-                '<button type="button" class="btn btn-danger-soft" id="btn-tester-wrong">+1 Klik Salah</button>'
+              ? ui.Button({ label: 'Mulai Task', variant: 'primary', size: 'S', id: 'btn-tester-start' })
+              : ui.Button({ label: 'Selesai Task', variant: 'primary', size: 'S', id: 'btn-tester-stop' }) +
+                ui.Button({ label: '+1 Klik Salah', variant: 'secondary', size: 'S', id: 'btn-tester-wrong' })
             ) +
           '</div>' +
           '<div class="tester-log-list">' + riwayatHtml + '</div>' +
           '<div class="tester-actions">' +
-            '<button type="button" class="btn btn-secondary" id="btn-tester-csv" ' + (state.riwayatHasil.length === 0 ? 'disabled' : '') + '>Unduh CSV (' + state.riwayatHasil.length + ')</button>' +
+            ui.Button({ label: 'Unduh CSV (' + state.riwayatHasil.length + ')', variant: 'secondary', size: 'S', id: 'btn-tester-csv', disabled: state.riwayatHasil.length === 0 }) +
           '</div>' +
         '</div>' +
       '</div>';

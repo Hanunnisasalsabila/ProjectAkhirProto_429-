@@ -1,7 +1,8 @@
 /* =========================================================
    HALAMAN ST01-A — DAFTAR PERTANDINGAN, HASIL, & PERSIAPAN 4 LANGKAH
-   Mengacu pada board Skeleton ST01-A (Daftar, Hasil 3 Tab,
-   Wizard Langkah 1 Info, Langkah 2 Tim Sendiri, Langkah 3 Tim Lawan, Langkah 4 Mulai)
+   Mengacu pada board Skeleton & Hi-Fi ST01-A:
+   Daftar Pertandingan, Hasil (3 Tab), Wizard Langkah 1 (Info Pertandingan),
+   Langkah 2 (Tim Sendiri), Langkah 3 (Tim Lawan + Tambah/Ubah/Kosong), Langkah 4 (Mulai).
    ========================================================= */
 
 window.Spiritz = window.Spiritz || {};
@@ -11,52 +12,62 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   var stateDaftar = { cari: '', jenis: 'Semua' };
   var stateHasil = { matchId: 'm1', tab: 'sendiri' };
 
-  // State wizard persiapan pertandingan (tersimpan selama sesi berjalan)
   var wiz = {
     langkah: 1,
     tanggal: '2026-11-19',
-    lawanId: 'opp1',
-    lawanNama: 'Garuda Muda',
-    tambahLawanMode: false,
-    namaLawanBaru: '',
-    tempat: 'GOR Utama',
-    jenis: 'Liga',
+    lawanId: '',
+    lawanNama: '',
+    lawanInput: '',
+    lawanDropdownBuka: false,
+    tempat: '',
+    jenis: '',
     errorLangkah1: [],
-    // Map playerId -> 'Starter' | 'Cadangan' | ''
     timSendiriPeran: {},
-    // Roster tim lawan aktif di langkah 3
     timLawanRoster: [],
-    editLawanId: null
+    editLawanId: null,
+    tambahLawanError: ''
   };
 
   function inisialisasiWizardBaru() {
     wiz.langkah = 1;
     wiz.tanggal = '2026-11-19';
-    wiz.lawanId = 'opp1';
-    wiz.lawanNama = 'Garuda Muda';
-    wiz.tambahLawanMode = false;
-    wiz.namaLawanBaru = '';
-    wiz.tempat = 'GOR Utama';
-    wiz.jenis = 'Liga';
+    wiz.lawanId = '';
+    wiz.lawanNama = '';
+    wiz.lawanInput = '';
+    wiz.lawanDropdownBuka = false;
+    wiz.tempat = '';
+    wiz.jenis = '';
     wiz.errorLangkah1 = [];
     wiz.timSendiriPeran = {};
-    // Isi starter & cadangan awal sesuai Skeleton agar cepat diuji, tetap bisa diubah
-    var starterDefault = ['p1', 'p3', 'p2', 'p4', 'p5'];
-    var cadanganDefault = ['p12', 'p7', 'p6', 'p9', 'p10', 'p8', 'p11'];
-    starterDefault.forEach(function (id) { wiz.timSendiriPeran[id] = 'Starter'; });
-    cadanganDefault.forEach(function (id) { wiz.timSendiriPeran[id] = 'Cadangan'; });
-    muatRosterLawan(wiz.lawanId);
+    wiz.timLawanRoster = [];
+    wiz.editLawanId = null;
+    wiz.tambahLawanError = '';
   }
 
   function muatRosterLawan(oppId) {
     var opp = window.Spiritz.data.timLawan.find(function (t) { return t.id === oppId; });
     wiz.timLawanRoster = opp ? opp.pemain.map(function (p) {
-      return { id: p.id, nomor: p.nomor, nama: p.nama, peran: p.defaultPeran || '' };
+      return { id: p.id, nomor: p.nomor, nama: p.nama, peran: '' };
     }) : [];
     wiz.editLawanId = null;
+    wiz.tambahLawanError = '';
   }
 
-  // Hitung total poin dari daftar pemain box score
+  function sinkronRosterKeDataLawan() {
+    if (!wiz.lawanId) return;
+    var opp = window.Spiritz.data.timLawan.find(function (t) { return t.id === wiz.lawanId; });
+    if (!opp) return;
+    opp.pemain = wiz.timLawanRoster.map(function (p) {
+      return { id: p.id, nomor: p.nomor, nama: p.nama, defaultPeran: p.peran || '' };
+    });
+  }
+
+  function urutNomor(arr) {
+    return (arr || []).slice().sort(function (a, b) {
+      return Number(a.nomor) - Number(b.nomor);
+    });
+  }
+
   function hitungTotalSkor(daftarPemain) {
     var utils = window.Spiritz.utils;
     return (daftarPemain || []).reduce(function (acc, p) {
@@ -67,6 +78,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   // 1. ST01-A Daftar Pertandingan
   function renderDaftar(container) {
     var utils = window.Spiritz.utils;
+    var ui = window.Spiritz.ui;
     var daftar = window.Spiritz.data.pertandinganTim.slice();
     var kata = stateDaftar.cari.trim().toLowerCase();
 
@@ -82,53 +94,55 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var barisHtml = daftar.length === 0
       ? '<tr><td colspan="6" class="empty-cell">Tidak ada pertandingan yang cocok dengan filter.</td></tr>'
       : daftar.map(function (m) {
-          var adaSkor = m.timSendiri && m.timSendiri.length > 0;
-          var skorTeks = adaSkor
-            ? '<span class="badge badge-primary" style="margin-left:8px">' + hitungTotalSkor(m.timSendiri) + ' – ' + hitungTotalSkor(m.timLawan) + '</span>'
-            : '';
           return (
             '<tr>' +
-              '<td><strong>' + utils.formatTanggal(m.tanggal, true) + '</strong></td>' +
-              '<td><strong>' + m.lawan + '</strong>' + skorTeks + '</td>' +
-              '<td>' + m.tempat + '</td>' +
-              '<td>' + m.jenis + '</td>' +
-              '<td><span class="badge badge-success">' + m.status + '</span></td>' +
-              '<td class="num"><button type="button" class="btn btn-secondary btn-sm" data-lihat-hasil="' + m.id + '" data-track="ST01 Lihat Hasil ' + m.lawan + '">Lihat Hasil →</button></td>' +
+              '<td>' + utils.formatTanggal(m.tanggal, true) + '</td>' +
+              '<td><strong>' + m.lawan + '</strong></td>' +
+              '<td class="text-muted">' + m.tempat + '</td>' +
+              '<td class="text-muted">' + m.jenis + '</td>' +
+              '<td>' + ui.Chip({ label: m.status, variant: m.status === 'Selesai' ? 'success' : 'default' }) + '</td>' +
+              '<td class="action-col">' + ui.Button({ label: 'Lihat Hasil →', variant: 'secondary', size: 'S', attrs: { 'data-lihat-hasil': m.id }, track: 'ST01 Lihat Hasil ' + m.lawan }) + '</td>' +
             '</tr>'
           );
         }).join('');
 
     container.innerHTML =
       '<div class="page-header">' +
-        '<div>' +
-          '<h1 class="page-title">Pencatatan Pertandingan</h1>' +
-          '<p class="page-subtitle">Kelola pencatatan baru atau tinjau hasil pertandingan yang telah selesai.</p>' +
+        '<div class="page-header-copy">' +
+          '<h1 class="page-title text-h2">Pencatatan Pertandingan</h1>' +
+          '<p class="page-subtitle text-body-small">Kelola pencatatan baru atau tinjau hasil pertandingan yang telah selesai.</p>' +
         '</div>' +
-        '<button type="button" class="btn btn-primary" id="st01-btn-baru" data-track="ST01 Catat Pertandingan Baru">+ Catat Pertandingan Baru</button>' +
+        ui.Button({ label: '+ Catat Pertandingan Baru', variant: 'primary', size: 'L', id: 'st01-btn-baru', track: 'ST01 Catat Pertandingan Baru' }) +
       '</div>' +
 
-      '<div class="filter-bar">' +
-        '<div class="form-group grow">' +
-          '<label class="form-label" for="st01-cari">Cari nama lawan atau tempat</label>' +
-          '<input id="st01-cari" class="input" type="search" placeholder="Cari nama lawan atau tempat" value="' + stateDaftar.cari.replace(/"/g, '&quot;') + '" />' +
-        '</div>' +
-        '<div class="form-group" style="min-width:200px">' +
-          '<label class="form-label" for="st01-jenis">Jenis</label>' +
-          '<select id="st01-jenis" class="select">' +
-            '<option value="Semua" ' + (stateDaftar.jenis === 'Semua' ? 'selected' : '') + '>Semua Jenis</option>' +
-            '<option value="Liga" ' + (stateDaftar.jenis === 'Liga' ? 'selected' : '') + '>Liga</option>' +
-            '<option value="Turnamen" ' + (stateDaftar.jenis === 'Turnamen' ? 'selected' : '') + '>Turnamen</option>' +
-            '<option value="Friendly/Sparring" ' + (stateDaftar.jenis === 'Friendly/Sparring' ? 'selected' : '') + '>Friendly/Sparring</option>' +
-          '</select>' +
-        '</div>' +
+      '<div class="flex-between">' +
+        ui.Input({
+          id: 'st01-cari',
+          type: 'search',
+          icon: 'search',
+          placeholder: 'Cari nama lawan atau tempat',
+          value: stateDaftar.cari,
+          className: 'search-box-fixed'
+        }) +
+        ui.Input({
+          id: 'st01-jenis',
+          label: 'Jenis',
+          inline: true,
+          as: 'select',
+          options: [
+            { value: 'Semua', label: 'Semua Jenis' },
+            { value: 'Liga', label: 'Liga' },
+            { value: 'Turnamen', label: 'Turnamen' },
+            { value: 'Friendly/Sparring', label: 'Friendly/Sparring' }
+          ],
+          value: stateDaftar.jenis
+        }) +
       '</div>' +
 
-      '<div class="table-wrap">' +
-        '<table class="data-table">' +
-          '<thead><tr><th>Tanggal</th><th>Lawan</th><th>Tempat</th><th>Jenis</th><th>Status</th><th class="num">Aksi</th></tr></thead>' +
-          '<tbody>' + barisHtml + '</tbody>' +
-        '</table>' +
-      '</div>';
+      ui.Table({
+        headHtml: '<tr><th>Tanggal</th><th>Lawan</th><th>Tempat</th><th>Jenis</th><th>Status</th><th class="action-col">Aksi</th></tr>',
+        bodyHtml: barisHtml
+      });
 
     document.getElementById('st01-btn-baru').addEventListener('click', function () {
       inisialisasiWizardBaru();
@@ -156,28 +170,31 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     });
   }
 
-  // 2. ST01-A Hasil Pertandingan (3 Tab: Tim Sendiri, Tim Lawan, Riwayat Catatan)
+  // 2. ST01-A / ST01-B Hasil Pertandingan (3 Tab: Tim Sendiri, Tim Lawan, Riwayat Catatan)
   function renderHasil(container, params) {
     var utils = window.Spiritz.utils;
+    var ui = window.Spiritz.ui;
     var mid = (params && params.matchId) || stateHasil.matchId;
     var match = window.Spiritz.data.pertandinganTim.find(function (m) { return m.id === mid; }) || window.Spiritz.data.pertandinganTim[0];
 
-    var skorSendiri = hitungTotalSkor(match.timSendiri);
-    var skorLawan = hitungTotalSkor(match.timLawan);
-
     function renderTabelBox(daftar) {
       if (!daftar || daftar.length === 0) {
-        return '<div class="empty-state"><h3>Belum ada rincian statistik per pemain</h3><p>Pilih pertandingan melawan Garuda Muda atau catat pertandingan baru untuk melihat tabel lengkap.</p></div>';
+        return '<div class="empty-state"><h3 class="text-h4">Belum ada rincian statistik per pemain</h3><p class="text-body-small text-muted">Pilih pertandingan melawan Garuda Muda atau catat pertandingan baru untuk melihat tabel lengkap.</p></div>';
       }
       var rows = daftar.map(function (p) {
-        var identitas = '<td><div style="display:flex;align-items:center;gap:10px"><span class="jersey-num">' + p.nomor + '</span><strong>' + p.nama + '</strong></div></td>';
         if (!p.turun) {
-          return '<tr>' + identitas + '<td><span class="badge badge-neutral">' + p.peran + ' · Tidak turun</span></td><td colspan="7" class="empty-cell">Tidak ada statistik</td></tr>';
+          return (
+            '<tr>' +
+              '<td><div class="flex-row"><span class="jersey-num jersey-num-sm jersey-num-muted text-caption-semibold">' + p.nomor + '</span><span class="text-subtle">' + p.nama + '</span></div></td>' +
+              '<td class="text-subtle">' + p.peran + ' · Tidak turun</td>' +
+              '<td colspan="7" class="empty-cell-plain">Tidak ada statistik</td>' +
+            '</tr>'
+          );
         }
         return (
           '<tr>' +
-            identitas +
-            '<td><span class="badge ' + (p.peran === 'Starter' ? 'badge-primary' : 'badge-neutral') + '">' + p.peran + '</span> · <span class="badge badge-success">Turun</span></td>' +
+            '<td><div class="flex-row"><span class="jersey-num jersey-num-sm text-caption-semibold">' + p.nomor + '</span><strong>' + p.nama + '</strong></div></td>' +
+            '<td><strong>' + p.peran + '</strong> <span class="text-muted">· Turun</span></td>' +
             '<td class="num"><strong>' + utils.hitungPoin(p) + '</strong></td>' +
             '<td class="num">' + p.ast + '</td>' +
             '<td class="num">' + p.fg + '/' + p.fga + '</td>' +
@@ -189,14 +206,10 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         );
       }).join('');
 
-      return (
-        '<div class="table-wrap">' +
-          '<table class="data-table">' +
-            '<thead><tr><th>Pemain</th><th>Peran &amp; Status</th><th class="num">PTS</th><th class="num">AST</th><th class="num">FG</th><th class="num">3P</th><th class="num">FT</th><th class="num">REB/STL/BLK</th><th class="num">TO</th></tr></thead>' +
-            '<tbody>' + rows + '</tbody>' +
-          '</table>' +
-        '</div>'
-      );
+      return ui.Table({
+        headHtml: '<tr><th>Pemain</th><th>Peran &amp; Status</th><th class="num">PTS</th><th class="num">AST</th><th class="num">FG</th><th class="num">3P</th><th class="num">FT</th><th class="num">REB/STL/BLK</th><th class="num">TO</th></tr>',
+        bodyHtml: rows
+      });
     }
 
     var kontenTab = '';
@@ -207,47 +220,42 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     } else {
       var log = match.riwayatCatatan || [];
       kontenTab = log.length === 0
-        ? '<div class="empty-state"><h3>Belum ada riwayat catatan</h3></div>'
-        : '<div class="table-wrap"><table class="data-table"><thead><tr><th>Waktu Dicatat</th><th>Pemain</th><th>Kejadian</th></tr></thead><tbody>' +
-          log.map(function (c) {
-            return '<tr><td><strong>' + c.waktu + '</strong></td><td>#' + c.nomor + ' ' + c.nama + ' (' + c.tim + ')</td><td><span class="badge badge-primary">' + c.kejadian + '</span></td></tr>';
-          }).join('') +
-          '</tbody></table></div>';
+        ? '<div class="empty-state"><h3 class="text-h4">Belum ada riwayat catatan</h3></div>'
+        : ui.Table({
+            headHtml: '<tr><th>Waktu Dicatat</th><th>Pemain</th><th>Kejadian</th></tr>',
+            bodyHtml: log.map(function (c) {
+              return '<tr><td class="tabular-nums">' + c.waktu + '</td><td>#' + c.nomor + ' ' + c.nama + ' (' + c.tim + ')</td><td><strong>' + c.kejadian + '</strong></td></tr>';
+            }).join('')
+          });
     }
 
     container.innerHTML =
-      '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px">' +
-        '<button type="button" class="page-back" style="margin:0" id="st01-hasil-kembali">← Daftar Pertandingan</button>' +
-        '<span class="badge badge-success">Status Pertandingan: ' + match.status + '</span>' +
+      '<div class="flex-between">' +
+        '<button type="button" class="page-back text-body-small" id="st01-hasil-kembali" data-testid="btn-hasil-kembali">← Daftar Pertandingan</button>' +
+        '<span class="text-body-small-semibold">Status Pertandingan: ' + match.status + '</span>' +
       '</div>' +
 
       '<div class="page-header">' +
-        '<div>' +
-          '<h1 class="page-title">Hasil Pertandingan</h1>' +
-          '<p class="page-subtitle">Ringkasan statistik akhir dan riwayat catatan pertandingan yang sudah tersimpan.</p>' +
-        '</div>' +
-        (match.timSendiri && match.timSendiri.length > 0
-          ? '<div class="card" style="padding:12px 20px;background:var(--bg-sidebar);color:#fff;display:flex;align-items:center;gap:16px">' +
-              '<div><div style="font-size:11px;color:#94A3B8">TIM BASKET SPIRITZ</div><div style="font-size:24px;font-weight:700;color:var(--primary)">' + skorSendiri + '</div></div>' +
-              '<div style="font-size:18px;color:#64748B">—</div>' +
-              '<div><div style="font-size:11px;color:#94A3B8">' + match.lawan.toUpperCase() + '</div><div style="font-size:24px;font-weight:700">' + skorLawan + '</div></div>' +
-            '</div>'
-          : '') +
-      '</div>' +
-
-      '<div class="card" style="margin-bottom:20px">' +
-        '<div class="stat-grid-6" style="grid-template-columns:repeat(4,minmax(0,1fr))">' +
-          '<div><div class="stat-label">Tanggal</div><div style="font-weight:700;margin-top:4px">' + utils.formatTanggal(match.tanggal, false) + '</div></div>' +
-          '<div><div class="stat-label">Lawan</div><div style="font-weight:700;margin-top:4px">' + match.lawan + '</div></div>' +
-          '<div><div class="stat-label">Tempat</div><div style="font-weight:700;margin-top:4px">' + match.tempat + '</div></div>' +
-          '<div><div class="stat-label">Jenis Pertandingan</div><div style="font-weight:700;margin-top:4px">' + match.jenis + '</div></div>' +
+        '<div class="page-header-copy">' +
+          '<h1 class="page-title text-h3">Hasil Pertandingan</h1>' +
+          '<p class="page-subtitle text-body-small">Ringkasan statistik akhir dan riwayat catatan pertandingan yang sudah tersimpan.</p>' +
         '</div>' +
       '</div>' +
 
-      '<div class="tabs">' +
-        '<button type="button" class="tab-btn ' + (stateHasil.tab === 'sendiri' ? 'active' : '') + '" data-hasil-tab="sendiri">Tim Sendiri (' + (match.timSendiri || []).length + ')</button>' +
-        '<button type="button" class="tab-btn ' + (stateHasil.tab === 'lawan' ? 'active' : '') + '" data-hasil-tab="lawan">Tim Lawan · ' + match.lawan + ' (' + (match.timLawan || []).length + ')</button>' +
-        '<button type="button" class="tab-btn ' + (stateHasil.tab === 'riwayat' ? 'active' : '') + '" data-hasil-tab="riwayat">Riwayat Catatan (' + (match.riwayatCatatan || []).length + ')</button>' +
+      ui.Card({
+        content:
+          '<div class="flex-grid-4">' +
+            '<div class="flex-col-sm"><div class="text-caption text-muted">Tanggal</div><div class="text-body-semibold">' + utils.formatTanggal(match.tanggal, false) + '</div></div>' +
+            '<div class="flex-col-sm"><div class="text-caption text-muted">Lawan</div><div class="text-body-semibold">' + match.lawan + '</div></div>' +
+            '<div class="flex-col-sm"><div class="text-caption text-muted">Tempat</div><div class="text-body-semibold">' + match.tempat + '</div></div>' +
+            '<div class="flex-col-sm"><div class="text-caption text-muted">Jenis Pertandingan</div><div class="text-body-semibold">' + match.jenis + '</div></div>' +
+          '</div>'
+      }) +
+
+      '<div class="segment-group" role="tablist">' +
+        '<button type="button" class="segment-btn text-body-small-semibold' + (stateHasil.tab === 'sendiri' ? ' is-starter' : '') + '" data-hasil-tab="sendiri" data-testid="tab-hasil-sendiri">Tim Sendiri (' + (match.timSendiri || []).length + ')</button>' +
+        '<button type="button" class="segment-btn text-body-small-semibold' + (stateHasil.tab === 'lawan' ? ' is-starter' : '') + '" data-hasil-tab="lawan" data-testid="tab-hasil-lawan">Tim Lawan · ' + match.lawan + ' (' + (match.timLawan || []).length + ')</button>' +
+        '<button type="button" class="segment-btn text-body-small-semibold' + (stateHasil.tab === 'riwayat' ? ' is-starter' : '') + '" data-hasil-tab="riwayat" data-testid="tab-hasil-riwayat">Riwayat Catatan (' + (match.riwayatCatatan || []).length + ')</button>' +
       '</div>' +
 
       kontenTab;
@@ -264,120 +272,290 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     });
   }
 
-  // Render stepper 4 langkah untuk wizard ST01-A
+  // Stepper 4 langkah dalam Card (sesuai Hi-Fi ST01-A)
   function renderStepper(langkahAktif) {
+    var ui = window.Spiritz.ui;
     var daftar = ['Info Pertandingan', 'Tim Sendiri', 'Tim Lawan', 'Mulai'];
-    return '<div class="stepper">' + daftar.map(function (label, idx) {
+    var isi = '<div class="stepper">' + daftar.map(function (label, idx) {
       var no = idx + 1;
       var cls = no < langkahAktif ? 'done' : (no === langkahAktif ? 'active' : '');
       var isiNum = no < langkahAktif ? '✓' : String(no);
       return (idx > 0 ? '<div class="step-divider"></div>' : '') +
-        '<div class="step-item ' + cls + '"><span class="step-num">' + isiNum + '</span><span>' + label + '</span></div>';
+        '<div class="step-item text-body-small-semibold ' + cls + '"><span class="step-num text-caption-semibold">' + isiNum + '</span><span>' + label + '</span></div>';
     }).join('') + '</div>';
+    return ui.Card({ className: 'stepper-card', content: isi });
+  }
+
+  // Helper panel kanan "Susunan Awal" untuk Langkah 2 & Langkah 3
+  function renderPanelSusunanAwal(judul, subjudul, starters, cadangans, totalDipilih, idKembali, idLanjut, trackLanjut) {
+    var ui = window.Spiritz.ui;
+    var starterCukup = starters.length === 5 && totalDipilih <= 12;
+
+    return (
+      '<div class="wizard-side-col">' +
+        ui.Card({
+          title: judul,
+          subtitle: subjudul || '',
+          content:
+            '<div class="flex-col-sm">' +
+              '<div class="flex-between">' +
+                '<span class="text-body-small-semibold text-muted">Starter</span>' +
+                ui.Chip({ label: (starters.length === 5 ? '✓ ' : '') + starters.length + ' / 5', variant: starters.length === 5 ? 'accent' : 'default' }) +
+              '</div>' +
+              (starters.length === 0
+                ? '<span class="text-caption text-subtle">Belum ada starter dipilih.</span>'
+                : '<div class="flex-col-sm">' + urutNomor(starters).map(function (p) {
+                    return '<div class="flex-row text-body-small-semibold"><span class="jersey-num jersey-num-sm text-caption-semibold">' + p.nomor + '</span><span>' + p.nama + '</span></div>';
+                  }).join('') + '</div>') +
+            '</div>' +
+
+            '<div class="profile-divider"></div>' +
+
+            '<div class="flex-col-sm">' +
+              '<div class="flex-between">' +
+                '<span class="text-body-small-semibold text-muted">Cadangan</span>' +
+                ui.Chip({ label: cadangans.length + ' (maks. 7)', variant: 'default' }) +
+              '</div>' +
+              (cadangans.length === 0
+                ? '<span class="text-caption text-subtle">Belum ada cadangan dipilih.</span>'
+                : '<div class="flex-col-sm">' + urutNomor(cadangans).map(function (p) {
+                    return '<div class="flex-row text-body-small text-muted"><span class="jersey-num jersey-num-sm text-caption-semibold">' + p.nomor + '</span><span>' + p.nama + '</span></div>';
+                  }).join('') + '</div>') +
+            '</div>' +
+
+            '<div class="profile-divider"></div>' +
+
+            '<div class="flex-between">' +
+              '<span class="text-body-small text-muted">Total pemain</span>' +
+              '<strong class="text-body-small-semibold tabular-nums">' + totalDipilih + ' (maks. 12)</strong>' +
+            '</div>'
+        }) +
+
+        '<div class="wizard-side-actions">' +
+          ui.Button({ label: 'Kembali', variant: 'secondary', size: 'M', id: idKembali }) +
+          ui.Button({
+            label: starterCukup ? 'Lanjutkan' : 'Pilih 5 Starter',
+            variant: 'primary',
+            size: 'M',
+            id: idLanjut,
+            className: 'flex-1',
+            disabled: !starterCukup,
+            track: trackLanjut
+          }) +
+        '</div>' +
+      '</div>'
+    );
   }
 
   // 3. Wizard ST01-A (Langkah 1 s.d. Langkah 4)
   function renderWizard(container) {
     var utils = window.Spiritz.utils;
+    var ui = window.Spiritz.ui;
 
     // --- LANGKAH 1: INFO PERTANDINGAN ---
     if (wiz.langkah === 1) {
-      var opsiLawan = window.Spiritz.data.timLawan.map(function (t) {
-        return '<option value="' + t.id + '" ' + (wiz.lawanId === t.id && !wiz.tambahLawanMode ? 'selected' : '') + '>' + t.nama + '</option>';
-      }).join('');
-
       var errTanggal = wiz.errorLangkah1.indexOf('tanggal') !== -1;
       var errLawan = wiz.errorLangkah1.indexOf('lawan') !== -1;
       var errTempat = wiz.errorLangkah1.indexOf('tempat') !== -1;
       var errJenis = wiz.errorLangkah1.indexOf('jenis') !== -1;
 
+      function cariTanggalTerakhirLawan(namaLawan) {
+        if (!namaLawan) return '';
+        var target = namaLawan.trim().toLowerCase();
+        var cocokLaga = (window.Spiritz.data.pertandinganTim || []).find(function (m) {
+          return String(m.lawan || '').trim().toLowerCase() === target;
+        });
+        return cocokLaga ? utils.formatTanggal(cocokLaga.tanggal, true) : '';
+      }
+
+      var kataLawan = wiz.lawanInput.trim().toLowerCase();
+      var daftarLawanCocok = window.Spiritz.data.timLawan.filter(function (t) {
+        return !kataLawan || t.nama.toLowerCase().indexOf(kataLawan) !== -1;
+      });
+      var tglTerakhirDipilih = cariTanggalTerakhirLawan(wiz.lawanInput);
+
+      var dropdownLawanHtml = wiz.lawanDropdownBuka
+        ? '<div class="combo-dropdown" id="w1-lawan-dropdown">' +
+            daftarLawanCocok.map(function (t) {
+              var aktif = t.id === wiz.lawanId || t.nama.toLowerCase() === kataLawan;
+              var tglTerakhir = cariTanggalTerakhirLawan(t.nama);
+              return '<button type="button" class="combo-option flex-between text-body-small' + (aktif ? ' text-body-small-semibold is-active' : '') + '" data-pilih-lawan="' + t.id + '">' +
+                '<span>' + t.nama + '</span>' +
+                (tglTerakhir ? '<span class="text-caption text-muted">Pernah dihadapi: ' + tglTerakhir + '</span>' : '') +
+              '</button>';
+            }).join('') +
+            '<button type="button" class="combo-option combo-option-add text-body-small-semibold" id="w1-tambah-lawan-baru">+ Tambah tim lawan baru' + (wiz.lawanInput.trim() && !daftarLawanCocok.some(function (t) { return t.nama.toLowerCase() === kataLawan; }) ? ' "' + wiz.lawanInput.trim() + '"' : '') + '</button>' +
+          '</div>'
+        : '';
+
       container.innerHTML =
-        '<div class="page-header"><div><h1 class="page-title">Pencatatan Pertandingan</h1><p class="page-subtitle">Langkah 1 - Informasi Pertandingan</p></div></div>' +
+        '<div class="page-header"><div class="page-header-copy"><h1 class="page-title text-h2">Pencatatan Pertandingan</h1></div></div>' +
         renderStepper(1) +
 
-        (wiz.errorLangkah1.length > 0
-          ? '<div class="alert alert-error"><span>Ada ' + wiz.errorLangkah1.length + ' isian wajib yang belum lengkap. Lengkapi isian yang ditandai merah.</span></div>'
-          : '') +
+        ui.Card({
+          title: 'Informasi Pertandingan',
+          content:
+            (wiz.errorLangkah1.length > 0
+              ? ui.Banner({ message: 'Ada ' + wiz.errorLangkah1.length + ' isian wajib yang belum lengkap. Lengkapi isian yang ditandai.', variant: 'error' })
+              : '') +
 
-        '<div class="card" style="margin-bottom:20px">' +
-          '<h2 class="card-title">Informasi Pertandingan</h2>' +
-          '<p class="card-subtitle">Isian yang sudah diisi tetap tersimpan jika persiapan terputus.</p>' +
+            '<div class="flex-grid-2">' +
+              ui.Input({
+                id: 'w1-tgl',
+                label: 'Tanggal',
+                required: true,
+                type: 'date',
+                value: wiz.tanggal,
+                error: errTanggal ? 'Tanggal wajib diisi' : ''
+              }) +
+              '<div class="combo-wrap">' +
+                ui.Input({
+                  id: 'w1-lawan-input',
+                  label: 'Lawan',
+                  required: true,
+                  placeholder: 'Nama tim lawan',
+                  value: wiz.lawanInput,
+                  autocomplete: 'off',
+                  error: errLawan ? 'Lawan wajib diisi' : ''
+                }) +
+                (!errLawan && tglTerakhirDipilih ? '<span class="text-caption text-muted">Pernah dihadapi: ' + tglTerakhirDipilih + '</span>' : '') +
+                dropdownLawanHtml +
+              '</div>' +
+            '</div>' +
 
-          '<div class="info-grid-2">' +
-            '<div class="form-group">' +
-              '<label class="form-label" for="w1-tgl">Tanggal <span class="req-star">*</span></label>' +
-              '<input id="w1-tgl" type="date" class="input ' + (errTanggal ? 'is-error' : '') + '" value="' + wiz.tanggal + '" />' +
-              (errTanggal ? '<span class="error-text">Tanggal pertandingan wajib diisi.</span>' : '') +
+            '<div class="field-tempat-wrap">' +
+              ui.Input({
+                id: 'w1-tempat',
+                label: 'Tempat',
+                required: true,
+                placeholder: 'Nama tempat',
+                value: wiz.tempat,
+                error: errTempat ? 'Tempat wajib diisi' : ''
+              }) +
             '</div>' +
 
             '<div class="form-group">' +
-              '<label class="form-label" for="w1-tempat">Tempat <span class="req-star">*</span></label>' +
-              '<input id="w1-tempat" type="text" class="input ' + (errTempat ? 'is-error' : '') + '" placeholder="Contoh: GOR Utama" value="' + wiz.tempat.replace(/"/g, '&quot;') + '" />' +
-              (errTempat ? '<span class="error-text">Tempat pertandingan wajib diisi.</span>' : '') +
+              '<label class="form-label text-body-small-semibold">Jenis Pertandingan <span class="req-star">*</span></label>' +
+              '<div class="segment-group' + (errJenis ? ' is-error' : '') + '">' +
+                ['Liga', 'Turnamen', 'Friendly/Sparring'].map(function (j) {
+                  var aktif = wiz.jenis === j;
+                  return '<button type="button" class="segment-btn text-body-small-semibold' + (aktif ? ' is-starter' : '') + '" data-w1-jenis="' + j + '">' + j + '</button>';
+                }).join('') +
+              '</div>' +
+              (errJenis ? '<span class="error-text text-caption">Jenis pertandingan wajib dipilih</span>' : '') +
             '</div>' +
-          '</div>' +
 
-          '<div class="form-group" style="margin-bottom:18px">' +
-            '<label class="form-label" for="w1-lawan">Lawan <span class="req-star">*</span></label>' +
-            (!wiz.tambahLawanMode
-              ? '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
-                  '<select id="w1-lawan" class="select ' + (errLawan ? 'is-error' : '') + '" style="flex:1;min-width:220px">' +
-                    '<option value="">-- Pilih tim lawan --</option>' + opsiLawan +
-                  '</select>' +
-                  '<button type="button" class="btn btn-soft" id="w1-mode-baru">+ Tambah tim lawan baru</button>' +
-                '</div>'
-              : '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
-                  '<input id="w1-lawan-baru" class="input ' + (errLawan ? 'is-error' : '') + '" style="flex:1;min-width:220px" placeholder="Nama tim lawan baru" value="' + wiz.namaLawanBaru.replace(/"/g, '&quot;') + '" />' +
-                  '<button type="button" class="btn btn-secondary" id="w1-batal-baru">Pilih dari daftar</button>' +
-                '</div>') +
-            (errLawan ? '<span class="error-text">Tim lawan wajib dipilih atau diisi.</span>' : '') +
-          '</div>' +
+            '<div class="text-caption text-muted">Isian yang sudah diisi tetap tersimpan jika persiapan terputus.</div>'
+        }) +
 
-          '<div class="form-group">' +
-            '<label class="form-label">Jenis Pertandingan <span class="req-star">*</span></label>' +
-            '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
-              ['Liga', 'Turnamen', 'Friendly/Sparring'].map(function (j) {
-                return '<button type="button" class="btn ' + (wiz.jenis === j ? 'btn-primary' : 'btn-secondary') + '" data-w1-jenis="' + j + '">' + j + '</button>';
-              }).join('') +
-            '</div>' +
-            (errJenis ? '<span class="error-text">Pilih jenis pertandingan.</span>' : '') +
-          '</div>' +
-        '</div>' +
-
-        '<div style="display:flex;justify-content:flex-end;gap:12px">' +
-          '<button type="button" class="btn btn-secondary" id="w1-batal">Batal</button>' +
-          '<button type="button" class="btn btn-primary" id="w1-lanjut" data-track="ST01 Langkah 1 Lanjutkan">Lanjutkan</button>' +
+        '<div class="flex-between">' +
+          ui.Button({ label: 'Batal', variant: 'secondary', size: 'M', id: 'w1-batal' }) +
+          ui.Button({ label: 'Lanjutkan', variant: 'primary', size: 'M', id: 'w1-lanjut', track: 'ST01 Langkah 1 Lanjutkan' }) +
         '</div>';
 
-      document.getElementById('w1-tgl').addEventListener('input', function (e) { wiz.tanggal = e.target.value; });
-      document.getElementById('w1-tempat').addEventListener('input', function (e) { wiz.tempat = e.target.value; });
-
-      var selLawan = document.getElementById('w1-lawan');
-      if (selLawan) {
-        selLawan.addEventListener('change', function (e) {
-          wiz.lawanId = e.target.value;
-          var obj = window.Spiritz.data.timLawan.find(function (t) { return t.id === wiz.lawanId; });
-          wiz.lawanNama = obj ? obj.nama : '';
-          muatRosterLawan(wiz.lawanId);
-        });
-      }
-      var btnBaru = document.getElementById('w1-mode-baru');
-      if (btnBaru) btnBaru.addEventListener('click', function () {
-        wiz.tambahLawanMode = true;
-        renderWizard(container);
+      document.getElementById('w1-tgl').addEventListener('input', function (e) {
+        wiz.tanggal = e.target.value;
       });
 
-      var inpBaru = document.getElementById('w1-lawan-baru');
-      if (inpBaru) inpBaru.addEventListener('input', function (e) { wiz.namaLawanBaru = e.target.value; });
-      var btnBatalBaru = document.getElementById('w1-batal-baru');
-      if (btnBatalBaru) btnBatalBaru.addEventListener('click', function () {
-        wiz.tambahLawanMode = false;
+      document.getElementById('w1-tempat').addEventListener('input', function (e) {
+        wiz.tempat = e.target.value;
+      });
+
+      var inpLawan = document.getElementById('w1-lawan-input');
+      inpLawan.addEventListener('focus', function () {
+        if (!wiz.lawanDropdownBuka) {
+          wiz.lawanDropdownBuka = true;
+          renderWizard(container);
+          var f = document.getElementById('w1-lawan-input');
+          if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+        }
+      });
+
+      inpLawan.addEventListener('input', function (e) {
+        wiz.lawanInput = e.target.value;
+        wiz.lawanDropdownBuka = true;
+        var cocok = window.Spiritz.data.timLawan.find(function (t) {
+          return t.nama.toLowerCase() === wiz.lawanInput.trim().toLowerCase();
+        });
+        if (cocok) {
+          if (wiz.lawanId !== cocok.id) {
+            wiz.lawanId = cocok.id;
+            wiz.lawanNama = cocok.nama;
+            muatRosterLawan(cocok.id);
+          }
+        } else {
+          wiz.lawanId = '';
+          wiz.lawanNama = wiz.lawanInput.trim();
+        }
         renderWizard(container);
+        var f = document.getElementById('w1-lawan-input');
+        if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+      });
+
+      container.querySelectorAll('[data-pilih-lawan]').forEach(function (btn) {
+        btn.addEventListener('mousedown', function (e) {
+          e.preventDefault();
+          var tid = btn.getAttribute('data-pilih-lawan');
+          var obj = window.Spiritz.data.timLawan.find(function (t) { return t.id === tid; });
+          if (obj) {
+            var gantiLawan = wiz.lawanId !== obj.id;
+            wiz.lawanId = obj.id;
+            wiz.lawanNama = obj.nama;
+            wiz.lawanInput = obj.nama;
+            if (gantiLawan) muatRosterLawan(obj.id);
+          }
+          wiz.lawanDropdownBuka = false;
+          renderWizard(container);
+        });
+      });
+
+      var btnTambahLawanBaru = document.getElementById('w1-tambah-lawan-baru');
+      if (btnTambahLawanBaru) {
+        btnTambahLawanBaru.addEventListener('mousedown', function (e) {
+          e.preventDefault();
+          var namaBaru = wiz.lawanInput.trim();
+          if (!namaBaru) {
+            wiz.lawanId = '';
+            wiz.lawanNama = '';
+            wiz.lawanDropdownBuka = false;
+            renderWizard(container);
+            var f = document.getElementById('w1-lawan-input');
+            if (f) f.focus();
+            return;
+          }
+          var sudahAda = window.Spiritz.data.timLawan.find(function (t) {
+            return t.nama.toLowerCase() === namaBaru.toLowerCase();
+          });
+          if (sudahAda) {
+            wiz.lawanId = sudahAda.id;
+            wiz.lawanNama = sudahAda.nama;
+            wiz.lawanInput = sudahAda.nama;
+            muatRosterLawan(sudahAda.id);
+          } else {
+            var idBaru = 'opp_' + Date.now();
+            var timBaru = { id: idBaru, nama: namaBaru, pemain: [] };
+            window.Spiritz.data.timLawan.push(timBaru);
+            wiz.lawanId = idBaru;
+            wiz.lawanNama = timBaru.nama;
+            wiz.lawanInput = timBaru.nama;
+            muatRosterLawan(idBaru);
+          }
+          wiz.lawanDropdownBuka = false;
+          renderWizard(container);
+        });
+      }
+
+      inpLawan.addEventListener('blur', function () {
+        if (wiz.lawanDropdownBuka) {
+          wiz.lawanDropdownBuka = false;
+          renderWizard(container);
+        }
       });
 
       container.querySelectorAll('[data-w1-jenis]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           wiz.jenis = btn.getAttribute('data-w1-jenis');
+          wiz.lawanDropdownBuka = false;
           renderWizard(container);
         });
       });
@@ -389,31 +567,39 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       document.getElementById('w1-lanjut').addEventListener('click', function () {
         var errs = [];
         if (!wiz.tanggal) errs.push('tanggal');
+        if (!wiz.lawanInput.trim()) errs.push('lawan');
         if (!wiz.tempat.trim()) errs.push('tempat');
         if (!wiz.jenis) errs.push('jenis');
 
-        if (wiz.tambahLawanMode) {
-          if (!wiz.namaLawanBaru.trim()) {
-            errs.push('lawan');
-          } else {
-            // Tambah tim lawan baru ke daftar jika belum ada
-            var idBaru = 'opp_' + Date.now();
-            var timBaru = { id: idBaru, nama: wiz.namaLawanBaru.trim(), pemain: [] };
-            window.Spiritz.data.timLawan.push(timBaru);
-            wiz.lawanId = idBaru;
-            wiz.lawanNama = timBaru.nama;
-            wiz.tambahLawanMode = false;
-            muatRosterLawan(idBaru);
-          }
-        } else if (!wiz.lawanId) {
-          errs.push('lawan');
-        }
-
         wiz.errorLangkah1 = errs;
+        wiz.lawanDropdownBuka = false;
         if (errs.length > 0) {
           renderWizard(container);
           return;
         }
+
+        // Pastikan tim lawan terdaftar (buat baru jika belum ada)
+        var namaLawan = wiz.lawanInput.trim();
+        var cocok = window.Spiritz.data.timLawan.find(function (t) {
+          return t.nama.toLowerCase() === namaLawan.toLowerCase();
+        });
+        if (cocok) {
+          if (wiz.lawanId !== cocok.id) {
+            wiz.lawanId = cocok.id;
+            wiz.lawanNama = cocok.nama;
+            muatRosterLawan(cocok.id);
+          } else {
+            wiz.lawanNama = cocok.nama;
+          }
+        } else {
+          var idBaru = 'opp_' + Date.now();
+          var timBaru = { id: idBaru, nama: namaLawan, pemain: [] };
+          window.Spiritz.data.timLawan.push(timBaru);
+          wiz.lawanId = idBaru;
+          wiz.lawanNama = timBaru.nama;
+          muatRosterLawan(idBaru);
+        }
+
         wiz.langkah = 2;
         renderWizard(container);
       });
@@ -422,58 +608,45 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     // --- LANGKAH 2: TIM SENDIRI (5 Starter + maks 7 Cadangan = maks 12) ---
     if (wiz.langkah === 2) {
-      var semua = window.Spiritz.data.pemainTim;
+      var semua = urutNomor(window.Spiritz.data.pemainTim);
       var starterList = semua.filter(function (p) { return wiz.timSendiriPeran[p.id] === 'Starter'; });
       var cadanganList = semua.filter(function (p) { return wiz.timSendiriPeran[p.id] === 'Cadangan'; });
       var totalDipilih = starterList.length + cadanganList.length;
-      var validL2 = starterList.length === 5 && totalDipilih <= 12;
 
       var daftarHtml = semua.map(function (p) {
         var peran = wiz.timSendiriPeran[p.id] || '';
+        var tidakDipilih = peran === '' && totalDipilih >= 12;
+        var disableStarter = peran !== 'Starter' && (starterList.length >= 5 || tidakDipilih);
+        var disableCadangan = peran !== 'Cadangan' && (cadanganList.length >= 7 || tidakDipilih);
+
+        var namaCls = peran === 'Starter'
+          ? 'text-body-small-semibold'
+          : (peran === 'Cadangan' ? 'text-body-small text-muted' : (tidakDipilih ? 'text-body-small roster-row-dim' : 'text-body-small'));
+
         return (
-          '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border-subtle)">' +
-            '<div style="display:flex;align-items:center;gap:10px">' +
-              '<span class="jersey-num">' + p.nomor + '</span>' +
-              '<div><div style="font-weight:600">' + p.nama + '</div><div style="font-size:12px;color:var(--text-secondary)">' + p.posisi + '</div></div>' +
+          '<div class="roster-row">' +
+            '<div class="flex-row">' +
+              '<span class="jersey-num jersey-num-sm text-caption-semibold' + (tidakDipilih ? ' jersey-num-muted' : '') + '">' + p.nomor + '</span>' +
+              '<span class="' + namaCls + '">' + p.nama + '</span>' +
+              (tidakDipilih ? '<span class="text-caption text-subtle">Tidak dipilih</span>' : '') +
             '</div>' +
-            '<div style="display:flex;gap:6px">' +
-              '<button type="button" class="btn btn-sm ' + (peran === 'Starter' ? 'btn-primary' : 'btn-secondary') + '" data-set-sendiri="' + p.id + '" data-peran="Starter" ' + (peran !== 'Starter' && (starterList.length >= 5 || (peran === '' && totalDipilih >= 12)) ? 'disabled' : '') + '>Starter</button>' +
-              '<button type="button" class="btn btn-sm ' + (peran === 'Cadangan' ? 'btn-soft' : 'btn-secondary') + '" data-set-sendiri="' + p.id + '" data-peran="Cadangan" ' + (peran !== 'Cadangan' && (cadanganList.length >= 7 || (peran === '' && totalDipilih >= 12)) ? 'disabled' : '') + '>Cadangan</button>' +
+            '<div class="segment-group">' +
+              '<button type="button" class="segment-btn segment-btn-sm text-caption-semibold' + (peran === 'Starter' ? ' is-starter' : '') + '" data-set-sendiri="' + p.id + '" data-peran="Starter"' + (disableStarter ? ' disabled' : '') + '>Starter</button>' +
+              '<button type="button" class="segment-btn segment-btn-sm text-caption-semibold' + (peran === 'Cadangan' ? ' is-cadangan' : '') + '" data-set-sendiri="' + p.id + '" data-peran="Cadangan"' + (disableCadangan ? ' disabled' : '') + '>Cadangan</button>' +
             '</div>' +
           '</div>'
         );
       }).join('');
 
       container.innerHTML =
-        '<div class="page-header"><div><h1 class="page-title">Pencatatan Pertandingan</h1><p class="page-subtitle">Langkah 2 - Pilih Susunan Tim Sendiri (5 Starter, maks. 7 Cadangan)</p></div></div>' +
+        '<div class="page-header"><div class="page-header-copy"><h1 class="page-title text-h2">Pencatatan Pertandingan</h1></div></div>' +
         renderStepper(2) +
 
-        '<div class="info-grid-2" style="grid-template-columns:1.4fr 1fr;align-items:start">' +
-          '<div class="card" style="padding:12px 16px">' +
-            '<h2 class="card-title" style="padding:4px 0 10px">Tim Sendiri</h2>' +
-            daftarHtml +
+        '<div class="flex-split-wizard">' +
+          '<div class="flex-split-left">' +
+            ui.Card({ title: 'Tim Sendiri', content: '<div>' + daftarHtml + '</div>' }) +
           '</div>' +
-          '<div class="card" style="position:sticky;top:20px">' +
-            '<h2 class="card-title">Susunan Awal</h2>' +
-            '<div class="kv-row"><span class="kv-key">Starter</span><span class="badge ' + (starterList.length === 5 ? 'badge-success' : 'badge-warning') + '">' + (starterList.length === 5 ? '✓ ' : '') + starterList.length + ' / 5</span></div>' +
-            '<div style="margin:8px 0 14px;display:flex;flex-direction:column;gap:6px">' +
-              (starterList.length === 0 ? '<span class="helper-text">Belum ada starter dipilih.</span>' : starterList.map(function (p) {
-                return '<div style="display:flex;align-items:center;gap:8px"><span class="jersey-num">' + p.nomor + '</span><span>' + p.nama + '</span></div>';
-              }).join('')) +
-            '</div>' +
-            '<div class="kv-row"><span class="kv-key">Cadangan</span><span class="badge badge-neutral">' + cadanganList.length + ' (maks. 7)</span></div>' +
-            '<div style="margin:8px 0 14px;display:flex;flex-direction:column;gap:6px">' +
-              (cadanganList.length === 0 ? '<span class="helper-text">Belum ada cadangan dipilih.</span>' : cadanganList.map(function (p) {
-                return '<div style="display:flex;align-items:center;gap:8px"><span class="jersey-num">' + p.nomor + '</span><span>' + p.nama + '</span></div>';
-              }).join('')) +
-            '</div>' +
-            '<div class="kv-row"><span class="kv-key"><strong>Total pemain</strong></span><span class="kv-val">' + totalDipilih + ' (maks. 12)</span></div>' +
-          '</div>' +
-        '</div>' +
-
-        '<div style="display:flex;justify-content:flex-end;gap:12px">' +
-          '<button type="button" class="btn btn-secondary" id="w2-kembali">Kembali</button>' +
-          '<button type="button" class="btn btn-primary" id="w2-lanjut" ' + (validL2 ? '' : 'disabled') + ' data-track="ST01 Langkah 2 Lanjutkan">Lanjutkan</button>' +
+          renderPanelSusunanAwal('Susunan Awal', '', starterList, cadanganList, totalDipilih, 'w2-kembali', 'w2-lanjut', 'ST01 Langkah 2 Lanjutkan') +
         '</div>';
 
       container.querySelectorAll('[data-set-sendiri]').forEach(function (btn) {
@@ -490,94 +663,104 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       return;
     }
 
-    // --- LANGKAH 3: TIM LAWAN (Tambah/Ubah/Keluar pemain, 5 Starter + maks 7 Cadangan) ---
+    // --- LANGKAH 3: TIM LAWAN (Tambah/Ubah/Keluar tim, 5 Starter + maks 7 Cadangan) ---
     if (wiz.langkah === 3) {
-      var stLawan = wiz.timLawanRoster.filter(function (p) { return p.peran === 'Starter'; });
-      var cdLawan = wiz.timLawanRoster.filter(function (p) { return p.peran === 'Cadangan'; });
+      var rosterUrut = urutNomor(wiz.timLawanRoster);
+      var stLawan = rosterUrut.filter(function (p) { return p.peran === 'Starter'; });
+      var cdLawan = rosterUrut.filter(function (p) { return p.peran === 'Cadangan'; });
       var totLawan = stLawan.length + cdLawan.length;
-      var validL3 = stLawan.length === 5 && totLawan <= 12;
 
-      var daftarLawanHtml = wiz.timLawanRoster.length === 0
-        ? '<div class="empty-state" style="padding:24px"><h3>Lawan belum pernah dihadapi</h3><p>Tambahkan minimal 5 pemain tim lawan menggunakan form di atas untuk memulai pertandingan.</p></div>'
-        : wiz.timLawanRoster.map(function (p) {
+      var daftarLawanHtml = rosterUrut.length === 0
+        ? '<div class="empty-state">' +
+            '<h3 class="text-body-semibold">Belum ada pemain lawan yang terdaftar</h3>' +
+            '<p class="text-body-small text-muted">' + wiz.lawanNama + ' belum pernah dihadapi. Tambahkan pemainnya lewat form Pemain Lawan Belum Terdaftar di atas.</p>' +
+          '</div>'
+        : rosterUrut.map(function (p) {
             if (wiz.editLawanId === p.id) {
               return (
-                '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--border-subtle);background:var(--primary-soft);flex-wrap:wrap">' +
-                  '<input id="edit-no" class="input" style="width:70px;min-height:36px" type="number" value="' + p.nomor + '" />' +
-                  '<input id="edit-nama" class="input" style="flex:1;min-width:150px;min-height:36px" value="' + p.nama.replace(/"/g, '&quot;') + '" />' +
-                  '<button type="button" class="btn btn-danger-soft btn-sm" data-hapus-lawan="' + p.id + '">Keluar tim</button>' +
-                  '<button type="button" class="btn btn-secondary btn-sm" id="batal-edit-lawan">Batal</button>' +
-                  '<button type="button" class="btn btn-primary btn-sm" data-simpan-lawan="' + p.id + '">Simpan</button>' +
+                '<div class="roster-row-edit-box">' +
+                  ui.Input({ id: 'edit-no', type: 'number', value: p.nomor, narrowWidth: true }) +
+                  ui.Input({ id: 'edit-nama', value: p.nama, grow: true }) +
+                  ui.Button({ label: 'Keluar tim', variant: 'secondary', size: 'S', attrs: { 'data-hapus-lawan': p.id } }) +
+                  ui.Button({ label: 'Batal', variant: 'secondary', size: 'S', id: 'batal-edit-lawan' }) +
+                  ui.Button({ label: 'Simpan', variant: 'primary', size: 'S', attrs: { 'data-simpan-lawan': p.id } }) +
                 '</div>'
               );
             }
+            var tidakDipilih = p.peran === '' && totLawan >= 12;
+            var disableStarter = p.peran !== 'Starter' && (stLawan.length >= 5 || tidakDipilih);
+            var disableCadangan = p.peran !== 'Cadangan' && (cdLawan.length >= 7 || tidakDipilih);
+            var namaCls = p.peran === 'Starter'
+              ? 'text-body-small-semibold'
+              : (p.peran === 'Cadangan' ? 'text-body-small text-muted' : (tidakDipilih ? 'text-body-small roster-row-dim' : 'text-body-small'));
+
             return (
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border-subtle);flex-wrap:wrap">' +
-                '<div style="display:flex;align-items:center;gap:10px">' +
-                  '<span class="jersey-num">' + p.nomor + '</span>' +
-                  '<strong>' + p.nama + '</strong>' +
-                  '<button type="button" class="btn btn-ghost btn-sm" data-ubah-lawan="' + p.id + '">Ubah</button>' +
+              '<div class="roster-row">' +
+                '<div class="flex-row">' +
+                  '<span class="jersey-num jersey-num-sm text-caption-semibold' + (tidakDipilih ? ' jersey-num-muted' : '') + '">' + p.nomor + '</span>' +
+                  '<span class="' + namaCls + '">' + p.nama + '</span>' +
+                  (tidakDipilih ? '<span class="text-caption text-subtle">Tidak dipilih</span>' : '') +
                 '</div>' +
-                '<div style="display:flex;gap:6px">' +
-                  '<button type="button" class="btn btn-sm ' + (p.peran === 'Starter' ? 'btn-primary' : 'btn-secondary') + '" data-set-lawan="' + p.id + '" data-peran="Starter" ' + (p.peran !== 'Starter' && (stLawan.length >= 5 || (p.peran === '' && totLawan >= 12)) ? 'disabled' : '') + '>Starter</button>' +
-                  '<button type="button" class="btn btn-sm ' + (p.peran === 'Cadangan' ? 'btn-soft' : 'btn-secondary') + '" data-set-lawan="' + p.id + '" data-peran="Cadangan" ' + (p.peran !== 'Cadangan' && (cdLawan.length >= 7 || (p.peran === '' && totLawan >= 12)) ? 'disabled' : '') + '>Cadangan</button>' +
+                '<div class="flex-row-wrap">' +
+                  ui.Button({ label: 'Ubah', variant: 'secondary', size: 'S', attrs: { 'data-ubah-lawan': p.id } }) +
+                  '<div class="segment-group">' +
+                    '<button type="button" class="segment-btn segment-btn-sm text-caption-semibold' + (p.peran === 'Starter' ? ' is-starter' : '') + '" data-set-lawan="' + p.id + '" data-peran="Starter"' + (disableStarter ? ' disabled' : '') + '>Starter</button>' +
+                    '<button type="button" class="segment-btn segment-btn-sm text-caption-semibold' + (p.peran === 'Cadangan' ? ' is-cadangan' : '') + '" data-set-lawan="' + p.id + '" data-peran="Cadangan"' + (disableCadangan ? ' disabled' : '') + '>Cadangan</button>' +
+                  '</div>' +
                 '</div>' +
               '</div>'
             );
           }).join('');
 
       container.innerHTML =
-        '<div class="page-header"><div><h1 class="page-title">Pencatatan Pertandingan</h1><p class="page-subtitle">Langkah 3 - Tim Lawan · <strong>' + wiz.lawanNama + '</strong></p></div></div>' +
+        '<div class="page-header"><div class="page-header-copy"><h1 class="page-title text-h2">Pencatatan Pertandingan</h1></div></div>' +
         renderStepper(3) +
 
-        '<div class="info-grid-2" style="grid-template-columns:1.4fr 1fr;align-items:start">' +
-          '<div style="display:flex;flex-direction:column;gap:16px">' +
-            '<div class="card">' +
-              '<h2 class="card-title">Pemain Lawan Belum Terdaftar</h2>' +
-              '<p class="card-subtitle">Nomor punggung hanya berlaku di tim ' + wiz.lawanNama + '.</p>' +
-              '<div class="filter-bar" style="margin-bottom:0">' +
-                '<div class="form-group" style="width:110px"><label class="form-label" for="l3-no">No. Punggung</label><input id="l3-no" class="input" type="number" placeholder="Nomor" /></div>' +
-                '<div class="form-group grow"><label class="form-label" for="l3-nama">Nama</label><input id="l3-nama" class="input" type="text" placeholder="Nama pemain lawan" /></div>' +
-                '<button type="button" class="btn btn-primary" id="l3-tambah">Tambah</button>' +
-              '</div>' +
-            '</div>' +
+        '<div class="flex-split-wizard">' +
+          '<div class="flex-split-left">' +
+            ui.Card({
+              title: 'Tim Lawan <span class="text-muted">· ' + wiz.lawanNama + '</span>',
+              subtitle: 'Tim lawan sesuai pilihan di Langkah 1 (Info Pertandingan).',
+              content:
+                '<div class="sub-panel">' +
+                  '<div class="card-header-block">' +
+                    '<div class="text-body-small-semibold">Pemain Lawan Belum Terdaftar</div>' +
+                    '<div class="text-caption text-muted">Nomor punggung hanya berlaku di tim ' + wiz.lawanNama + '.</div>' +
+                  '</div>' +
+                  (wiz.tambahLawanError ? ui.Banner({ message: wiz.tambahLawanError, variant: 'error' }) : '') +
+                  '<div class="filter-bar">' +
+                    ui.Input({ id: 'l3-no', label: 'Nomor Punggung', type: 'number', placeholder: 'Nomor', narrowWidth: true }) +
+                    ui.Input({ id: 'l3-nama', label: 'Nama', placeholder: 'Nama pemain lawan', grow: true }) +
+                    ui.Button({ label: 'Tambah', variant: 'secondary', size: 'L', id: 'l3-tambah' }) +
+                  '</div>' +
+                '</div>' +
 
-            '<div class="card" style="padding:12px 16px">' +
-              '<div class="section-heading" style="margin-top:4px">Pemain ' + wiz.lawanNama + '</div>' +
-              daftarLawanHtml +
-            '</div>' +
+                '<div class="text-body-small text-muted">Pemain ' + wiz.lawanNama + ' yang terdaftar dari pertandingan sebelumnya</div>' +
+                '<div>' + daftarLawanHtml + '</div>'
+            }) +
           '</div>' +
 
-          '<div class="card" style="position:sticky;top:20px">' +
-            '<h2 class="card-title">Susunan Awal Lawan</h2>' +
-            '<p class="card-subtitle">' + wiz.lawanNama + '</p>' +
-            '<div class="kv-row"><span class="kv-key">Starter</span><span class="badge ' + (stLawan.length === 5 ? 'badge-success' : 'badge-warning') + '">' + (stLawan.length === 5 ? '✓ ' : '') + stLawan.length + ' / 5</span></div>' +
-            '<div style="margin:8px 0 14px;display:flex;flex-direction:column;gap:6px">' +
-              (stLawan.length === 0 ? '<span class="helper-text">Belum ada starter dipilih.</span>' : stLawan.map(function (p) {
-                return '<div style="display:flex;align-items:center;gap:8px"><span class="jersey-num">' + p.nomor + '</span><span>' + p.nama + '</span></div>';
-              }).join('')) +
-            '</div>' +
-            '<div class="kv-row"><span class="kv-key">Cadangan</span><span class="badge badge-neutral">' + cdLawan.length + ' (maks. 7)</span></div>' +
-            '<div style="margin:8px 0 14px;display:flex;flex-direction:column;gap:6px">' +
-              (cdLawan.length === 0 ? '<span class="helper-text">Belum ada cadangan dipilih.</span>' : cdLawan.map(function (p) {
-                return '<div style="display:flex;align-items:center;gap:8px"><span class="jersey-num">' + p.nomor + '</span><span>' + p.nama + '</span></div>';
-              }).join('')) +
-            '</div>' +
-            '<div class="kv-row"><span class="kv-key"><strong>Total pemain</strong></span><span class="kv-val">' + totLawan + ' (maks. 12)</span></div>' +
-          '</div>' +
-        '</div>' +
-
-        '<div style="display:flex;justify-content:flex-end;gap:12px">' +
-          '<button type="button" class="btn btn-secondary" id="w3-kembali">Kembali</button>' +
-          '<button type="button" class="btn btn-primary" id="w3-lanjut" ' + (validL3 ? '' : 'disabled') + ' data-track="ST01 Langkah 3 Lanjutkan">Lanjutkan</button>' +
+          renderPanelSusunanAwal('Susunan Awal Lawan', wiz.lawanNama, stLawan, cdLawan, totLawan, 'w3-kembali', 'w3-lanjut', 'ST01 Langkah 3 Lanjutkan') +
         '</div>';
 
       document.getElementById('l3-tambah').addEventListener('click', function () {
-        var no = parseInt(document.getElementById('l3-no').value, 10);
+        var noStr = document.getElementById('l3-no').value.trim();
+        var no = parseInt(noStr, 10);
         var nm = document.getElementById('l3-nama').value.trim();
-        if (!nm || isNaN(no)) return;
-        var peranOtomatis = stLawan.length < 5 ? 'Starter' : (totLawan < 12 ? 'Cadangan' : '');
-        wiz.timLawanRoster.push({ id: 'op_baru_' + Date.now(), nomor: no, nama: nm, peran: peranOtomatis });
+        if (!noStr || isNaN(no) || no < 0 || !nm) {
+          wiz.tambahLawanError = 'Nomor punggung dan nama pemain lawan wajib diisi.';
+          renderWizard(container);
+          return;
+        }
+        var duplikat = wiz.timLawanRoster.some(function (x) { return Number(x.nomor) === no; });
+        if (duplikat) {
+          wiz.tambahLawanError = 'Nomor punggung ' + no + ' sudah terdaftar di tim ' + wiz.lawanNama + '.';
+          renderWizard(container);
+          return;
+        }
+        wiz.tambahLawanError = '';
+        wiz.timLawanRoster.push({ id: 'op_baru_' + Date.now(), nomor: no, nama: nm, peran: '' });
+        sinkronRosterKeDataLawan();
         renderWizard(container);
       });
 
@@ -594,22 +777,29 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       container.querySelectorAll('[data-ubah-lawan]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           wiz.editLawanId = btn.getAttribute('data-ubah-lawan');
+          wiz.tambahLawanError = '';
           renderWizard(container);
         });
       });
 
       var btnBatalEdit = document.getElementById('batal-edit-lawan');
-      if (btnBatalEdit) btnBatalEdit.addEventListener('click', function () { wiz.editLawanId = null; renderWizard(container); });
+      if (btnBatalEdit) btnBatalEdit.addEventListener('click', function () {
+        wiz.editLawanId = null;
+        renderWizard(container);
+      });
 
       container.querySelectorAll('[data-simpan-lawan]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var pid = btn.getAttribute('data-simpan-lawan');
           var target = wiz.timLawanRoster.find(function (x) { return x.id === pid; });
           if (target) {
-            target.nomor = parseInt(document.getElementById('edit-no').value, 10) || target.nomor;
-            target.nama = document.getElementById('edit-nama').value.trim() || target.nama;
+            var noBaru = parseInt(document.getElementById('edit-no').value, 10);
+            var nmBaru = document.getElementById('edit-nama').value.trim();
+            if (!isNaN(noBaru) && noBaru >= 0) target.nomor = noBaru;
+            if (nmBaru) target.nama = nmBaru;
           }
           wiz.editLawanId = null;
+          sinkronRosterKeDataLawan();
           renderWizard(container);
         });
       });
@@ -619,6 +809,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           var pid = btn.getAttribute('data-hapus-lawan');
           wiz.timLawanRoster = wiz.timLawanRoster.filter(function (x) { return x.id !== pid; });
           wiz.editLawanId = null;
+          sinkronRosterKeDataLawan();
           renderWizard(container);
         });
       });
@@ -629,46 +820,54 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     }
 
     // --- LANGKAH 4: KONFIRMASI & MULAI PERTANDINGAN ---
-    var stSendiri = window.Spiritz.data.pemainTim.filter(function (p) { return wiz.timSendiriPeran[p.id] === 'Starter'; });
-    var cdSendiri = window.Spiritz.data.pemainTim.filter(function (p) { return wiz.timSendiriPeran[p.id] === 'Cadangan'; });
-    var stLawan4 = wiz.timLawanRoster.filter(function (p) { return p.peran === 'Starter'; });
-    var cdLawan4 = wiz.timLawanRoster.filter(function (p) { return p.peran === 'Cadangan'; });
+    var stSendiri = urutNomor(window.Spiritz.data.pemainTim.filter(function (p) { return wiz.timSendiriPeran[p.id] === 'Starter'; }));
+    var cdSendiri = urutNomor(window.Spiritz.data.pemainTim.filter(function (p) { return wiz.timSendiriPeran[p.id] === 'Cadangan'; }));
+    var stLawan4 = urutNomor(wiz.timLawanRoster.filter(function (p) { return p.peran === 'Starter'; }));
+    var cdLawan4 = urutNomor(wiz.timLawanRoster.filter(function (p) { return p.peran === 'Cadangan'; }));
 
-    function renderDaftarRingkas(arr) {
+    function renderDaftarRingkas(arr, adalahStarter) {
       return arr.map(function (p) {
-        return '<div style="display:flex;align-items:center;gap:8px;padding:4px 0"><span class="jersey-num">' + p.nomor + '</span><span>' + p.nama + '</span></div>';
-      }).join('') || '<span class="helper-text">Tidak ada</span>';
+        return (
+          '<div class="flex-row ' + (adalahStarter ? 'text-body-small-semibold' : 'text-body-small text-muted') + '">' +
+            '<span class="jersey-num jersey-num-sm text-caption-semibold">' + p.nomor + '</span>' +
+            '<span>' + p.nama + '</span>' +
+          '</div>'
+        );
+      }).join('') || '<span class="text-caption text-muted">Tidak ada</span>';
     }
 
     container.innerHTML =
-      '<div class="page-header"><div><h1 class="page-title">Pencatatan Pertandingan</h1><p class="page-subtitle">Langkah 4 - Periksa Ringkasan &amp; Mulai Pertandingan</p></div></div>' +
+      '<div class="page-header"><div class="page-header-copy"><h1 class="page-title text-h2">Pencatatan Pertandingan</h1></div></div>' +
       renderStepper(4) +
 
-      '<div class="card" style="margin-bottom:20px">' +
-        '<div class="stat-grid-6" style="grid-template-columns:repeat(4,minmax(0,1fr))">' +
-          '<div><div class="stat-label">Tanggal</div><div style="font-weight:700;margin-top:4px">' + utils.formatTanggal(wiz.tanggal, false) + '</div></div>' +
-          '<div><div class="stat-label">Lawan</div><div style="font-weight:700;margin-top:4px">' + wiz.lawanNama + '</div></div>' +
-          '<div><div class="stat-label">Tempat</div><div style="font-weight:700;margin-top:4px">' + wiz.tempat + '</div></div>' +
-          '<div><div class="stat-label">Jenis Pertandingan</div><div style="font-weight:700;margin-top:4px">' + wiz.jenis + '</div></div>' +
-        '</div>' +
+      ui.Card({
+        content:
+          '<div class="flex-grid-4">' +
+            '<div class="flex-col-sm"><div class="text-caption text-muted">Tanggal</div><div class="text-body-semibold">' + utils.formatTanggal(wiz.tanggal, false) + '</div></div>' +
+            '<div class="flex-col-sm"><div class="text-caption text-muted">Lawan</div><div class="text-body-semibold">' + wiz.lawanNama + '</div></div>' +
+            '<div class="flex-col-sm"><div class="text-caption text-muted">Tempat</div><div class="text-body-semibold">' + wiz.tempat + '</div></div>' +
+            '<div class="flex-col-sm"><div class="text-caption text-muted">Jenis Pertandingan</div><div class="text-body-semibold">' + wiz.jenis + '</div></div>' +
+          '</div>'
+      }) +
+
+      '<div class="flex-grid-2 align-start">' +
+        ui.Card({
+          title: 'Tim Sendiri',
+          content:
+            '<div class="flex-col-sm"><div class="text-caption text-muted">Starter (' + stSendiri.length + ')</div>' + renderDaftarRingkas(stSendiri, true) + '</div>' +
+            '<div class="flex-col-sm"><div class="text-caption text-muted">Cadangan (' + cdSendiri.length + ')</div>' + renderDaftarRingkas(cdSendiri, false) + '</div>'
+        }) +
+        ui.Card({
+          title: 'Tim Lawan <span class="text-muted">· ' + wiz.lawanNama + '</span>',
+          content:
+            '<div class="flex-col-sm"><div class="text-caption text-muted">Starter (' + stLawan4.length + ')</div>' + renderDaftarRingkas(stLawan4, true) + '</div>' +
+            '<div class="flex-col-sm"><div class="text-caption text-muted">Cadangan (' + cdLawan4.length + ')</div>' + renderDaftarRingkas(cdLawan4, false) + '</div>'
+        }) +
       '</div>' +
 
-      '<div class="info-grid-2">' +
-        '<div class="card">' +
-          '<h2 class="card-title">Tim Sendiri</h2>' +
-          '<div class="section-heading" style="margin-top:12px">Starter (' + stSendiri.length + ')</div>' + renderDaftarRingkas(stSendiri) +
-          '<div class="section-heading" style="margin-top:16px">Cadangan (' + cdSendiri.length + ')</div>' + renderDaftarRingkas(cdSendiri) +
-        '</div>' +
-        '<div class="card">' +
-          '<h2 class="card-title">Tim Lawan · ' + wiz.lawanNama + '</h2>' +
-          '<div class="section-heading" style="margin-top:12px">Starter (' + stLawan4.length + ')</div>' + renderDaftarRingkas(stLawan4) +
-          '<div class="section-heading" style="margin-top:16px">Cadangan (' + cdLawan4.length + ')</div>' + renderDaftarRingkas(cdLawan4) +
-        '</div>' +
-      '</div>' +
-
-      '<div style="display:flex;justify-content:flex-end;gap:12px">' +
-        '<button type="button" class="btn btn-secondary" id="w4-kembali">Kembali</button>' +
-        '<button type="button" class="btn btn-primary btn-lg" id="w4-mulai" data-track="ST01 Mulai Pertandingan">Mulai Pertandingan</button>' +
+      '<div class="flex-between">' +
+        ui.Button({ label: 'Kembali', variant: 'secondary', size: 'M', id: 'w4-kembali' }) +
+        ui.Button({ label: 'Mulai Pertandingan', variant: 'primary', size: 'M', id: 'w4-mulai', track: 'ST01 Mulai Pertandingan' }) +
       '</div>';
 
     document.getElementById('w4-kembali').addEventListener('click', function () { wiz.langkah = 3; renderWizard(container); });

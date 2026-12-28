@@ -1,7 +1,8 @@
 /* =========================================================
    HALAMAN PL03 — PERKEMBANGAN STATISTIK PEMAIN
-   Mengacu pada board Skeleton PL03 (Rentang Waktu, Pilih Tanggal,
-   Ringkasan Tren Periode Sebelumnya, Tabel Pertandingan)
+   Mengacu pada board Skeleton & Hi-Fi PL03 (6 layar):
+   5 Pertandingan Terakhir, Dropdown Rentang Waktu, Popover Pilih Tanggal,
+   Semua Pertandingan (paginasi 10/hal), Rentang Kosong, dan Data Gagal Dimuat.
    ========================================================= */
 
 window.Spiritz = window.Spiritz || {};
@@ -9,11 +10,28 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
 (function () {
   var state = {
-    rentang: '5',        // '5', '10', '1m', '3m', '6m', '1y', 'all', 'custom'
+    playerId: '',
+    rentang: '5',
+    dropdownBuka: false,
     pilihTanggalBuka: false,
     tglMulai: '',
-    tglAkhir: ''
+    tglAkhir: '',
+    draftMulai: '2026-10-01',
+    draftAkhir: '2026-10-31',
+    errorTanggal: '',
+    halaman: 1,
+    perHalaman: 10
   };
+
+  var OPSI_RENTANG = [
+    { value: '5', label: '5 Pertandingan Terakhir' },
+    { value: '10', label: '10 Pertandingan Terakhir' },
+    { value: '1m', label: '1 Bulan Terakhir' },
+    { value: '3m', label: '3 Bulan Terakhir' },
+    { value: '6m', label: '6 Bulan Terakhir' },
+    { value: '1y', label: 'Setahun Terakhir' },
+    { value: 'all', label: 'Semua Pertandingan' }
+  ];
 
   var LABEL_RENTANG = {
     '5': '5 Pertandingan Terakhir',
@@ -26,24 +44,34 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     'custom': 'Rentang Tanggal Pilihan'
   };
 
-  // Hitung tanggal mundur dari acuan terbaru (2026-11-15)
-  var ACUAN_MS = new Date('2026-11-15T23:59:59').getTime();
+  function labelRentangAktif(utils) {
+    if (state.rentang === 'custom') {
+      if (state.tglMulai && state.tglAkhir) {
+        return utils.formatTanggal(state.tglMulai, true) + ' – ' + utils.formatTanggal(state.tglAkhir, true);
+      }
+      if (state.tglMulai) return 'Mulai ' + utils.formatTanggal(state.tglMulai, true);
+      if (state.tglAkhir) return 'Sampai ' + utils.formatTanggal(state.tglAkhir, true);
+      return LABEL_RENTANG.custom;
+    }
+    return LABEL_RENTANG[state.rentang] || LABEL_RENTANG['5'];
+  }
 
   function ambilPeriode(semuaLaga) {
     var urut = (semuaLaga || []).slice().sort(function (a, b) {
-      return b.tanggal.localeCompare(a.tanggal);
+      return String(b.tanggal || '').localeCompare(String(a.tanggal || ''));
     });
 
     if (state.rentang === '5' || state.rentang === '10') {
       var n = parseInt(state.rentang, 10);
       return {
         sekarang: urut.slice(0, n),
-        sebelumnya: urut.slice(n, n * 2)
+        sebelumnya: urut.slice(n, n * 2),
+        labelPembanding: n + ' pertandingan sebelumnya'
       };
     }
 
     if (state.rentang === 'all') {
-      return { sekarang: urut, sebelumnya: [] };
+      return { sekarang: urut, sebelumnya: [], labelPembanding: '' };
     }
 
     if (state.rentang === 'custom') {
@@ -52,271 +80,520 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         if (state.tglAkhir && g.tanggal > state.tglAkhir) return false;
         return true;
       });
-      return { sekarang: hasil, sebelumnya: [] };
+      return { sekarang: hasil, sebelumnya: [], labelPembanding: '' };
     }
 
-    // Filter berbasis hari (1m=30, 3m=90, 6m=180, 1y=365)
+    var tglAcuan = (urut.length > 0 && urut[0].tanggal) ? urut[0].tanggal : '2026-11-14';
+    var acuanMs = new Date(tglAcuan + 'T23:59:59').getTime();
     var hariMap = { '1m': 30, '3m': 90, '6m': 180, '1y': 365 };
     var durasiMs = (hariMap[state.rentang] || 30) * 86400000;
-    var batasAwal = ACUAN_MS - durasiMs;
+    var batasAwal = acuanMs - durasiMs;
     var batasPrev = batasAwal - durasiMs;
 
     return {
       sekarang: urut.filter(function (g) {
         var t = new Date(g.tanggal + 'T12:00:00').getTime();
-        return t >= batasAwal && t <= ACUAN_MS;
+        return t >= batasAwal && t <= acuanMs;
       }),
       sebelumnya: urut.filter(function (g) {
         var t = new Date(g.tanggal + 'T12:00:00').getTime();
         return t >= batasPrev && t < batasAwal;
-      })
+      }),
+      labelPembanding: 'periode sebelumnya'
     };
   }
 
-  // Render badge perbandingan nilai sekarang vs periode sebelumnya
+  // Render perbandingan nilai sekarang vs periode sebelumnya (sesuai Hi-Fi PL03)
   function renderDelta(nilaiNow, nilaiPrev, adalahPersen, lebihRendahBaik) {
     var utils = window.Spiritz.utils;
     if (nilaiPrev === null || nilaiPrev === undefined || nilaiNow === null || nilaiNow === undefined) {
-      return '<div class="stat-desc" style="margin-top:4px;color:var(--text-muted)">Belum ada pembanding</div>';
+      return '<div class="pl03-delta-wrap"><span class="text-caption text-subtle">Belum ada pembanding</span></div>';
     }
     var diff = Number((nilaiNow - nilaiPrev).toFixed(1));
     var satuan = adalahPersen ? ' poin' : '';
     var teksPrev = adalahPersen ? utils.formatAngka(nilaiPrev, 1) + '%' : utils.formatAngka(nilaiPrev, 1);
 
     if (Math.abs(diff) < 0.05) {
-      return '<div class="stat-desc" style="margin-top:4px"><strong>= sama</strong> · dari ' + teksPrev + '</div>';
+      return (
+        '<div class="pl03-delta-wrap">' +
+          '<span class="text-caption-semibold">= sama</span>' +
+          '<span class="text-caption text-muted">dari ' + teksPrev + '</span>' +
+        '</div>'
+      );
     }
 
     var naik = diff > 0;
-    var membaik = lebihRendahBaik ? !naik : naik;
-    var warna = membaik ? 'var(--success)' : 'var(--danger)';
-    var panah = naik ? '▲ +' : '▼ −';
+    var panah = naik ? '▲ +' : '▼ -';
     var tambahan = (lebihRendahBaik && !naik) ? ' · membaik' : '';
 
     return (
-      '<div class="stat-desc" style="margin-top:4px">' +
-        '<strong style="color:' + warna + '">' + panah + utils.formatAngka(Math.abs(diff), 1) + satuan + '</strong>' +
-        ' <span style="color:var(--text-secondary)">dari ' + teksPrev + tambahan + '</span>' +
+      '<div class="pl03-delta-wrap">' +
+        '<span class="text-caption-semibold tabular-nums">' + panah + utils.formatAngka(Math.abs(diff), 1) + satuan + '</span>' +
+        '<span class="text-caption text-muted">dari ' + teksPrev + tambahan + '</span>' +
+      '</div>'
+    );
+  }
+
+  function renderTile(label, nilaiTeks, deltaHtml, tampilkanDelta) {
+    return (
+      '<div class="pl03-stat-tile">' +
+        '<div class="text-caption text-muted">' + label + '</div>' +
+        '<div class="text-h3 tabular-nums">' + nilaiTeks + '</div>' +
+        (tampilkanDelta ? deltaHtml : '') +
       '</div>'
     );
   }
 
   function render(container, params) {
     var utils = window.Spiritz.utils;
+    var ui = window.Spiritz.ui;
     var pemain = window.Spiritz.data.pemainTim.find(function (p) {
       return p.id === (params && params.playerId);
     }) || window.Spiritz.data.pemainTim[0];
 
-    var periode = ambilPeriode(pemain.riwayatLaga);
+    if (state.playerId !== pemain.id) {
+      state.playerId = pemain.id;
+      state.halaman = 1;
+      state.dropdownBuka = false;
+      state.pilihTanggalBuka = false;
+      state.errorTanggal = '';
+    }
+
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var riwayatLengkap = utils.ambilRiwayatLengkap(pemain);
+    var periode = ambilPeriode(riwayatLengkap);
     var lagaSekarang = periode.sekarang;
     var lagaSebelumnya = periode.sebelumnya;
 
     var statNow = utils.hitungStatUmum(lagaSekarang);
     var statPrev = utils.hitungStatUmum(lagaSebelumnya);
     var adaPrev = statPrev.jumlahLaga > 0;
+    var adalahSemua = state.rentang === 'all';
+    var tidakMainCount = lagaSekarang.length - statNow.jumlahLaga;
 
-    var opsiRentang = ['5', '10', '1m', '3m', '6m', '1y', 'all'].map(function (k) {
-      return '<option value="' + k + '" ' + (state.rentang === k ? 'selected' : '') + '>' + LABEL_RENTANG[k] + '</option>';
-    }).join('');
+    // Dropdown kustom Rentang Waktu (Layar 2)
+    var dropdownMenuHtml = state.dropdownBuka
+      ? '<div class="pl03-dropdown-menu" role="listbox" id="pl03-rentang-menu">' +
+          OPSI_RENTANG.map(function (op) {
+            var aktif = state.rentang === op.value;
+            return (
+              '<button type="button" role="option" aria-selected="' + (aktif ? 'true' : 'false') + '" class="pl03-dropdown-item text-body-small' + (aktif ? ' text-body-small-semibold is-active' : '') + '" data-rentang-opsi="' + op.value + '" data-testid="opt-rentang-' + op.value + '">' +
+                '<span>' + op.label + '</span>' +
+                (aktif ? '<span>✓</span>' : '') +
+              '</button>'
+            );
+          }).join('') +
+        '</div>'
+      : '';
 
-    // Form Pilih Tanggal (muncul saat tombol Pilih Tanggal dibuka)
-    var panelTanggalHtml = state.pilihTanggalBuka
-      ? '<div class="card" style="margin-bottom:16px;padding:16px">' +
-          '<div class="filter-bar" style="margin-bottom:0">' +
-            '<div class="form-group">' +
-              '<label class="form-label" for="pl03-mulai">Tanggal Mulai</label>' +
-              '<input id="pl03-mulai" type="date" class="input" value="' + state.tglMulai + '" />' +
-            '</div>' +
-            '<div class="form-group">' +
-              '<label class="form-label" for="pl03-akhir">Tanggal Akhir</label>' +
-              '<input id="pl03-akhir" type="date" class="input" value="' + state.tglAkhir + '" />' +
-            '</div>' +
-            '<button type="button" class="btn btn-primary" id="pl03-terapkan-tgl">Terapkan Tanggal</button>' +
-            '<button type="button" class="btn btn-secondary" id="pl03-reset-tgl">Reset</button>' +
+    // Popover Pilih Rentang Tanggal (Layar 3)
+    var popoverTanggalHtml = state.pilihTanggalBuka
+      ? '<div class="pl03-date-popover" id="pl03-date-popover">' +
+          '<div class="text-body-semibold">Pilih Rentang Tanggal</div>' +
+          '<div class="pl03-date-inputs">' +
+            ui.Input({
+              id: 'pl03-mulai',
+              label: 'Dari tanggal',
+              type: 'date',
+              value: state.draftMulai,
+              testId: 'input-dari-tanggal'
+            }) +
+            ui.Input({
+              id: 'pl03-akhir',
+              label: 'Sampai tanggal',
+              type: 'date',
+              value: state.draftAkhir,
+              testId: 'input-sampai-tanggal'
+            }) +
+          '</div>' +
+          (state.errorTanggal
+            ? '<div class="error-text text-caption">' + state.errorTanggal + '</div>'
+            : '<div class="text-caption text-muted">Menampilkan pertandingan yang dimainkan pada rentang ini.</div>') +
+          '<div class="pl03-date-actions">' +
+            ui.Button({ label: 'Tutup', variant: 'secondary', size: 'M', id: 'pl03-tutup-tgl', testId: 'btn-tutup-tanggal' }) +
+            ui.Button({ label: 'Terapkan', variant: 'primary', size: 'M', id: 'pl03-terapkan-tgl', testId: 'btn-terapkan-tanggal', track: 'PL03 Terapkan Tanggal' }) +
           '</div>' +
         '</div>'
       : '';
 
-    // Blok ringkasan dan tabel
     var isiUtamaHtml = '';
-    if (lagaSekarang.length === 0) {
+
+    // Layar 6: State Data Gagal Dimuat (#pelatih/pl03?playerId=p1&error=1)
+    if (gagalDimuat) {
+      isiUtamaHtml = ui.Card({
+        className: 'error-state-card',
+        content:
+          '<div class="error-icon-circle">' + ui.icon('warning', 20) + '</div>' +
+          '<h2 class="card-title text-h3">Data gagal dimuat</h2>' +
+          '<p class="card-subtitle text-body-small">Daftar pertandingan belum bisa ditampilkan. Periksa<br/>koneksi, lalu coba lagi.</p>' +
+          ui.Button({
+            label: 'Coba lagi',
+            variant: 'primary',
+            size: 'M',
+            id: 'pl03-coba-lagi',
+            testId: 'btn-coba-lagi',
+            track: 'PL03 Coba Lagi'
+          })
+      });
+    } else if (lagaSekarang.length === 0) {
+      // Layar 5: Rentang Kosong
       isiUtamaHtml =
-        '<div class="empty-state">' +
-          '<h3>Tidak ada pertandingan pada rentang ini</h3>' +
-          '<p>Belum ada catatan pertandingan untuk ' + pemain.nama + ' pada filter waktu yang dipilih.</p>' +
-          '<button type="button" class="btn btn-secondary" id="pl03-lihat-semua">Tampilkan Semua Pertandingan</button>' +
+        '<div class="empty-state pl03-empty-box">' +
+          '<h2 class="text-h4">Tidak ada pertandingan di rentang waktu ini</h2>' +
+          '<p class="text-body-small text-muted">Coba pilih rentang waktu yang lebih panjang.</p>' +
         '</div>';
     } else {
-      var ringkasanHtml =
-        '<div class="card" style="margin-bottom:20px">' +
-          '<h2 class="card-title">Ringkasan ' + LABEL_RENTANG[state.rentang] + '</h2>' +
-          '<p class="card-subtitle">Rata-rata per pertandingan dari <strong>' + statNow.jumlahLaga + '</strong> pertandingan yang dimainkan' +
-            (adaPrev ? ', dibanding ' + lagaSebelumnya.length + ' pertandingan sebelumnya.' : '.') +
-          '</p>' +
+      // Layar 1 & 4: Ringkasan + Tabel 3 baris header + Paginasi (jika > 10)
+      var subjudulRingkasan = '';
+      if (adalahSemua) {
+        subjudulRingkasan = 'Rata-rata per pertandingan dari ' + statNow.jumlahLaga + ' pertandingan yang dimainkan' +
+          (tidakMainCount > 0 ? ' (' + tidakMainCount + ' pertandingan tidak bermain tidak dihitung).' : '.');
+      } else if (adaPrev && periode.labelPembanding) {
+        subjudulRingkasan = 'Rata-rata per pertandingan dari ' + statNow.jumlahLaga + ' pertandingan yang dimainkan, dibanding ' + periode.labelPembanding + '.';
+      } else {
+        subjudulRingkasan = 'Rata-rata per pertandingan dari ' + statNow.jumlahLaga + ' pertandingan yang dimainkan.';
+      }
 
-          '<div class="section-heading">Serangan</div>' +
-          '<div class="stat-grid-6" style="grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:18px">' +
-            '<div class="stat-card highlight"><div class="stat-label">Point</div><div class="stat-value accent">' + utils.formatAngka(statNow.ppg, 1) + '</div>' + renderDelta(statNow.ppg, adaPrev ? statPrev.ppg : null, false, false) + '</div>' +
-            '<div class="stat-card"><div class="stat-label">Assist</div><div class="stat-value">' + utils.formatAngka(statNow.apg, 1) + '</div>' + renderDelta(statNow.apg, adaPrev ? statPrev.apg : null, false, false) + '</div>' +
-            '<div class="stat-card"><div class="stat-label">FG%</div><div class="stat-value">' + utils.formatPersen(statNow.fg, statNow.fga, 1) + '</div>' + renderDelta(statNow.fgPct, adaPrev ? statPrev.fgPct : null, true, false) + '</div>' +
-            '<div class="stat-card"><div class="stat-label">3P%</div><div class="stat-value">' + utils.formatPersen(statNow.p3, statNow.p3a, 1) + '</div>' + renderDelta(statNow.p3Pct, adaPrev ? statPrev.p3Pct : null, true, false) + '</div>' +
-            '<div class="stat-card"><div class="stat-label">FT%</div><div class="stat-value">' + utils.formatPersen(statNow.ft, statNow.fta, 1) + '</div>' + renderDelta(statNow.ftPct, adaPrev ? statPrev.ftPct : null, true, false) + '</div>' +
-          '</div>' +
+      var tampilDelta = !adalahSemua;
+      var judulRingkasan = 'Ringkasan ' + (state.rentang === 'custom' ? labelRentangAktif(utils) : LABEL_RENTANG[state.rentang]);
 
-          '<div class="info-grid-2" style="margin-bottom:12px">' +
-            '<div>' +
-              '<div class="section-heading">Pertahanan</div>' +
-              '<div class="stat-grid-3">' +
-                '<div class="stat-card"><div class="stat-label">Rebound</div><div class="stat-value">' + utils.formatAngka(statNow.rpg, 1) + '</div>' + renderDelta(statNow.rpg, adaPrev ? statPrev.rpg : null, false, false) + '</div>' +
-                '<div class="stat-card"><div class="stat-label">Steal</div><div class="stat-value">' + utils.formatAngka(statNow.spg, 1) + '</div>' + renderDelta(statNow.spg, adaPrev ? statPrev.spg : null, false, false) + '</div>' +
-                '<div class="stat-card"><div class="stat-label">Block</div><div class="stat-value">' + utils.formatAngka(statNow.bpg, 1) + '</div>' + renderDelta(statNow.bpg, adaPrev ? statPrev.bpg : null, false, false) + '</div>' +
+      var ringkasanHtml = ui.Card({
+        title: judulRingkasan,
+        subtitle: subjudulRingkasan,
+        content:
+          '<div class="pl03-summary-groups">' +
+            '<div class="pl03-group pl03-group-attack">' +
+              '<div class="text-caption text-muted">Serangan</div>' +
+              '<div class="pl03-tiles-row">' +
+                renderTile('Point', utils.formatAngka(statNow.ppg, 1), renderDelta(statNow.ppg, adaPrev ? statPrev.ppg : null, false, false), tampilDelta) +
+                renderTile('Assist', utils.formatAngka(statNow.apg, 1), renderDelta(statNow.apg, adaPrev ? statPrev.apg : null, false, false), tampilDelta) +
+                renderTile('FG%', utils.formatPersen(statNow.fg, statNow.fga, 1), renderDelta(statNow.fgPct, adaPrev ? statPrev.fgPct : null, true, false), tampilDelta) +
+                renderTile('3P%', utils.formatPersen(statNow.p3, statNow.p3a, 1), renderDelta(statNow.p3Pct, adaPrev ? statPrev.p3Pct : null, true, false), tampilDelta) +
+                renderTile('FT%', utils.formatPersen(statNow.ft, statNow.fta, 1), renderDelta(statNow.ftPct, adaPrev ? statPrev.ftPct : null, true, false), tampilDelta) +
               '</div>' +
             '</div>' +
-            '<div>' +
-              '<div class="section-heading">Kesalahan</div>' +
-              '<div class="stat-card"><div class="stat-label">Turnover</div><div class="stat-value">' + utils.formatAngka(statNow.tpg, 1) + '</div>' + renderDelta(statNow.tpg, adaPrev ? statPrev.tpg : null, false, true) + '</div>' +
+
+            '<div class="pl03-group-vdiv"></div>' +
+
+            '<div class="pl03-group pl03-group-defense">' +
+              '<div class="text-caption text-muted">Pertahanan</div>' +
+              '<div class="pl03-tiles-row">' +
+                renderTile('Rebound', utils.formatAngka(statNow.rpg, 1), renderDelta(statNow.rpg, adaPrev ? statPrev.rpg : null, false, false), tampilDelta) +
+                renderTile('Steal', utils.formatAngka(statNow.spg, 1), renderDelta(statNow.spg, adaPrev ? statPrev.spg : null, false, false), tampilDelta) +
+                renderTile('Block', utils.formatAngka(statNow.bpg, 1), renderDelta(statNow.bpg, adaPrev ? statPrev.bpg : null, false, false), tampilDelta) +
+              '</div>' +
+            '</div>' +
+
+            '<div class="pl03-group-vdiv"></div>' +
+
+            '<div class="pl03-group pl03-group-error">' +
+              '<div class="text-caption text-muted">Kesalahan</div>' +
+              '<div class="pl03-tiles-row">' +
+                renderTile('Turnover', utils.formatAngka(statNow.tpg, 1), renderDelta(statNow.tpg, adaPrev ? statPrev.tpg : null, false, true), tampilDelta) +
+              '</div>' +
             '</div>' +
           '</div>' +
-          '<div class="helper-text">▲ naik · ▼ turun · = sama, dibanding periode sebelumnya yang sama panjang. Turnover turun berarti membaik.</div>' +
-        '</div>';
 
-      // Baris tabel pertandingan
-      var barisHtml = lagaSekarang.map(function (g) {
+          (adalahSemua
+            ? '<div class="pl03-summary-legend text-caption text-muted">Ringkasan semua pertandingan tidak dibandingkan dengan periode sebelumnya.</div>'
+            : '<div class="pl03-summary-legend text-caption text-muted">' +
+                '<div>▲ naik · ▼ turun · = sama, dibanding periode sebelumnya yang sama panjang. &nbsp;&nbsp; Turnover turun berarti membaik.</div>' +
+                '<div>Tanpa data pembanding tertulis "Belum ada pembanding".</div>' +
+              '</div>')
+      });
+
+      var totalBaris = lagaSekarang.length;
+      var totalHal = Math.max(1, Math.ceil(totalBaris / state.perHalaman));
+      if (state.halaman > totalHal) state.halaman = totalHal;
+      var mulaiBaris = (state.halaman - 1) * state.perHalaman;
+      var lagaHalaman = totalBaris > state.perHalaman
+        ? lagaSekarang.slice(mulaiBaris, mulaiBaris + state.perHalaman)
+        : lagaSekarang;
+
+      var barisHtml = lagaHalaman.map(function (g) {
         var infoCell =
-          '<td>' +
-            '<div style="font-weight:700;color:var(--text-primary)">' + utils.formatTanggal(g.tanggal, false) + '</div>' +
-            '<div style="font-weight:600;color:var(--primary-hover)">' + g.lawan + '</div>' +
-            '<div style="font-size:12px;color:var(--text-secondary)">' + g.tempat + ' · ' + g.jenis + '</div>' +
+          '<td class="pl03-td-info">' +
+            '<div class="text-caption-semibold">' + utils.formatTanggal(g.tanggal, false) + '</div>' +
+            '<div class="text-body-small-semibold">' + g.lawan + '</div>' +
+            '<div class="text-caption text-muted">' + g.tempat + ' · ' + g.jenis + '</div>' +
           '</td>' +
-          '<td><span class="badge ' + (g.lineup === 'Starter' ? 'badge-primary' : 'badge-neutral') + '">' + g.lineup + '</span></td>' +
-          '<td><span class="badge ' + (g.bermain ? 'badge-success' : 'badge-neutral') + '">' + (g.bermain ? 'Bermain' : 'Tidak bermain') + '</span></td>';
+          '<td class="pl03-td-role text-body-small">' + g.peran + '</td>' +
+          '<td class="pl03-td-role-end text-body-small' + (g.bermain ? '' : ' text-muted') + '">' + (g.bermain ? 'Bermain' : 'Tidak bermain') + '</td>';
 
         var aksiCell =
-          '<td class="num"><button type="button" class="btn btn-secondary btn-sm" data-detail-laga="' + g.matchId + '" data-track="PL03 Detail Laga ' + g.lawan + '">Detail</button></td>';
+          '<td class="pl03-td-aksi">' +
+            '<button type="button" class="pl03-detail-btn text-caption-semibold" data-detail-laga="' + g.idPertandingan + '" data-testid="btn-detail-' + g.idPertandingan + '" data-track="PL03 Detail Laga ' + g.lawan + '">Detail</button>' +
+          '</td>';
 
         if (!g.bermain) {
-          return '<tr>' + infoCell + '<td colspan="15" class="empty-cell">Tidak ada statistik</td>' + aksiCell + '</tr>';
+          return '<tr>' + infoCell + '<td colspan="15" class="pl03-empty-row-cell text-body-small">Tidak ada statistik</td>' + aksiCell + '</tr>';
         }
 
         return (
           '<tr>' +
             infoCell +
-            '<td class="num"><strong>' + utils.hitungPoin(g) + '</strong></td>' +
-            '<td class="num">' + g.ast + '</td>' +
-            '<td class="num">' + g.fg + '</td>' +
-            '<td class="num">' + g.fga + '</td>' +
-            '<td class="num pct-col">' + utils.formatPersen(g.fg, g.fga, 1) + '</td>' +
-            '<td class="num">' + g.p3 + '</td>' +
-            '<td class="num">' + g.p3a + '</td>' +
-            '<td class="num pct-col">' + utils.formatPersen(g.p3, g.p3a, 1) + '</td>' +
-            '<td class="num">' + g.ft + '</td>' +
-            '<td class="num">' + g.fta + '</td>' +
-            '<td class="num pct-col">' + utils.formatPersen(g.ft, g.fta, 1) + '</td>' +
-            '<td class="num">' + g.reb + '</td>' +
-            '<td class="num">' + g.stl + '</td>' +
-            '<td class="num">' + g.blk + '</td>' +
-            '<td class="num">' + g.to + '</td>' +
+            '<td class="pl03-td-num text-body-small">' + utils.hitungPoin(g) + '</td>' +
+            '<td class="pl03-td-num text-body-small">' + g.ast + '</td>' +
+            '<td class="pl03-td-num text-body-small">' + g.fg + '</td>' +
+            '<td class="pl03-td-num text-body-small">' + g.fga + '</td>' +
+            '<td class="pl03-pct-col text-body-small">' + utils.formatPersen(g.fg, g.fga, 1) + '</td>' +
+            '<td class="pl03-td-num text-body-small">' + g.p3 + '</td>' +
+            '<td class="pl03-td-num text-body-small">' + g.p3a + '</td>' +
+            '<td class="pl03-pct-col text-body-small">' + utils.formatPersen(g.p3, g.p3a, 1) + '</td>' +
+            '<td class="pl03-td-num text-body-small">' + g.ft + '</td>' +
+            '<td class="pl03-td-num text-body-small">' + g.fta + '</td>' +
+            '<td class="pl03-pct-col text-body-small">' + utils.formatPersen(g.ft, g.fta, 1) + '</td>' +
+            '<td class="pl03-td-num text-body-small">' + g.reb + '</td>' +
+            '<td class="pl03-td-num text-body-small">' + g.stl + '</td>' +
+            '<td class="pl03-td-num text-body-small">' + g.blk + '</td>' +
+            '<td class="pl03-td-num text-body-small">' + g.to + '</td>' +
             aksiCell +
           '</tr>'
         );
       }).join('');
 
-      isiUtamaHtml =
-        ringkasanHtml +
-        '<div class="table-wrap">' +
-          '<table class="data-table">' +
-            '<thead>' +
-              '<tr>' +
-                '<th rowspan="2">Informasi Pertandingan</th>' +
-                '<th colspan="2" class="num">Peran di Pertandingan</th>' +
-                '<th colspan="11" class="num">Serangan</th>' +
-                '<th colspan="3" class="num">Pertahanan</th>' +
-                '<th class="num">Kesalahan</th>' +
-                '<th rowspan="2" class="num">Aksi</th>' +
-              '</tr>' +
-              '<tr>' +
-                '<th>Status Lineup</th><th>Status Bermain</th>' +
-                '<th class="num">Point</th><th class="num">Assist</th>' +
-                '<th class="num">FG</th><th class="num">FGA</th><th class="num pct-col">FG%</th>' +
-                '<th class="num">3P</th><th class="num">3PA</th><th class="num pct-col">3P%</th>' +
-                '<th class="num">FT</th><th class="num">FTA</th><th class="num pct-col">FT%</th>' +
-                '<th class="num">Rebound</th><th class="num">Steal</th><th class="num">Block</th>' +
-                '<th class="num">Turnover</th>' +
-              '</tr>' +
-            '</thead>' +
-            '<tbody>' + barisHtml + '</tbody>' +
-          '</table>' +
-        '</div>' +
-        '<div class="helper-text" style="margin-top:10px">Menampilkan ' + lagaSekarang.length + ' pertandingan (terbaru di atas). Kolom abu-abu = persentase: FG% = FG ÷ FGA, 3P% = 3P ÷ 3PA, FT% = FT ÷ FTA. "-" berarti belum ada percobaan.</div>';
+      var footerTabelHtml = totalBaris > state.perHalaman
+        ? '<div class="pl03-table-footer">' +
+            ui.Pagination({
+              page: state.halaman,
+              totalPages: totalHal,
+              infoText: 'Menampilkan ' + (mulaiBaris + 1) + '–' + (mulaiBaris + lagaHalaman.length) + ' dari ' + totalBaris + ' pertandingan',
+              prevId: 'pl03-prev',
+              nextId: 'pl03-next'
+            }) +
+            '<div class="pl03-legend-row text-caption text-muted">' +
+              '<span class="pl03-legend-item"><span class="pl03-legend-swatch"></span><span>Kolom abu-abu = persentase: FG% = FG ÷ FGA, 3P% = 3P ÷ 3PA, FT% = FT ÷ FTA.</span></span>' +
+              '<span>"-" pada persentase = belum ada percobaan.</span>' +
+              '<span>Terbaru di atas.</span>' +
+            '</div>' +
+          '</div>'
+        : '<div class="pl03-table-footer">' +
+            '<div class="pl03-legend-row text-caption text-muted">' +
+              '<span class="text-caption-semibold">Menampilkan ' + totalBaris + ' dari ' + totalBaris + ' pertandingan</span>' +
+              '<span class="pl03-legend-item"><span class="pl03-legend-swatch"></span><span>Kolom abu-abu = persentase: FG% = FG ÷ FGA, 3P% = 3P ÷ 3PA, FT% = FT ÷ FTA.</span></span>' +
+            '</div>' +
+            '<div class="pl03-legend-row text-caption text-muted">' +
+              '<span>"-" pada persentase = belum ada percobaan.</span>' +
+              '<span>Terbaru di atas.</span>' +
+            '</div>' +
+          '</div>';
+
+      var tabelHtml =
+        '<div class="pl03-table-card">' +
+          '<div class="pl03-table-scroll">' +
+            '<table class="pl03-table">' +
+              '<thead>' +
+                '<tr class="text-caption">' +
+                  '<th rowspan="3" class="pl03-th-left">Informasi Pertandingan</th>' +
+                  '<th colspan="2">Peran di Pertandingan</th>' +
+                  '<th colspan="11">Serangan</th>' +
+                  '<th colspan="3">Pertahanan</th>' +
+                  '<th>Kesalahan</th>' +
+                  '<th rowspan="3">Aksi</th>' +
+                '</tr>' +
+                '<tr class="text-caption">' +
+                  '<th colspan="2"></th>' +
+                  '<th colspan="2" class="pl03-th-wrap">Point dan Assist</th>' +
+                  '<th colspan="3" class="pl03-th-wrap">Tembakan Lapangan (FG)</th>' +
+                  '<th colspan="3" class="pl03-th-wrap">Tembakan 3 Poin (3P)</th>' +
+                  '<th colspan="3" class="pl03-th-wrap">Lemparan Bebas (FT)</th>' +
+                  '<th colspan="3"></th>' +
+                  '<th></th>' +
+                '</tr>' +
+                '<tr class="text-caption">' +
+                  '<th class="pl03-th-wrap">Status Lineup</th><th class="pl03-th-wrap">Status Bermain</th>' +
+                  '<th>Point</th><th>Assist</th>' +
+                  '<th>FG</th><th>FGA</th><th>FG%</th>' +
+                  '<th>3P</th><th>3PA</th><th>3P%</th>' +
+                  '<th>FT</th><th>FTA</th><th>FT%</th>' +
+                  '<th>Rebound</th><th>Steal</th><th>Block</th>' +
+                  '<th>Turnover</th>' +
+                '</tr>' +
+              '</thead>' +
+              '<tbody>' + barisHtml + '</tbody>' +
+            '</table>' +
+          '</div>' +
+          footerTabelHtml +
+        '</div>';
+
+      isiUtamaHtml = ringkasanHtml + tabelHtml;
     }
 
     container.innerHTML =
-      '<button type="button" class="page-back" id="pl03-kembali">‹ Kembali ke Profil Pemain</button>' +
-      '<div class="page-header">' +
-        '<div>' +
-          '<h1 class="page-title">Perkembangan Statistik</h1>' +
-          '<p class="page-subtitle">' + pemain.nama + ' · ' + pemain.posisi + '</p>' +
+      '<div class="pl03-top-block">' +
+        ui.Button({
+          label: '‹ Kembali ke Profil Pemain',
+          variant: 'secondary',
+          size: 'M',
+          id: 'pl03-kembali',
+          testId: 'btn-kembali-profil',
+          track: 'PL03 Kembali ke Profil Pemain'
+        }) +
+        '<div class="page-header-copy">' +
+          '<h1 class="page-title text-h3">Perkembangan Statistik</h1>' +
+          '<p class="page-subtitle text-body-small">' + pemain.nama + '</p>' +
         '</div>' +
-        '<div class="page-actions">' +
-          '<div class="form-group" style="min-width:220px">' +
-            '<label class="form-label" for="pl03-rentang">Rentang Waktu</label>' +
-            '<select id="pl03-rentang" class="select" data-track="PL03 Ubah Rentang Waktu">' +
-              opsiRentang +
-              (state.rentang === 'custom' ? '<option value="custom" selected>Rentang Tanggal Pilihan</option>' : '') +
-            '</select>' +
+        '<div class="pl03-filter-wrap">' +
+          '<div class="text-caption-semibold">Rentang Waktu</div>' +
+          '<div class="pl03-filter-row">' +
+            '<div class="pl03-dropdown-wrap">' +
+              '<button type="button" class="pl03-dropdown-trigger text-body-small-semibold' + (state.dropdownBuka ? ' is-open' : '') + '" id="pl03-rentang-btn" data-testid="dropdown-rentang-waktu" aria-haspopup="listbox" aria-expanded="' + (state.dropdownBuka ? 'true' : 'false') + '">' +
+                '<span>' + labelRentangAktif(utils) + '</span>' +
+                ui.icon(state.dropdownBuka ? 'chevronUp' : 'chevronDown', 16) +
+              '</button>' +
+              dropdownMenuHtml +
+            '</div>' +
+            '<div class="pl03-date-wrap">' +
+              ui.Button({
+                variant: 'secondary',
+                size: 'M',
+                id: 'pl03-toggle-tgl',
+                testId: 'btn-pilih-tanggal',
+                className: state.pilihTanggalBuka ? 'pl03-date-btn-open' : '',
+                track: 'PL03 Pilih Tanggal',
+                html: ui.icon('calendar', 16) + '<span>Pilih Tanggal</span>'
+              }) +
+              popoverTanggalHtml +
+            '</div>' +
           '</div>' +
-          '<button type="button" class="btn ' + (state.pilihTanggalBuka ? 'btn-primary' : 'btn-secondary') + '" id="pl03-toggle-tgl" style="align-self:flex-end" data-track="PL03 Pilih Tanggal">Pilih Tanggal</button>' +
         '</div>' +
       '</div>' +
-      panelTanggalHtml +
       isiUtamaHtml;
 
-    // Pasang aksi tombol & filter
+    // Navigasi kembali ke profil pemain
     document.getElementById('pl03-kembali').addEventListener('click', function () {
+      state.dropdownBuka = false;
+      state.pilihTanggalBuka = false;
       window.Spiritz.navigate('pl01-profil', { playerId: pemain.id });
     });
 
-    document.getElementById('pl03-rentang').addEventListener('change', function (e) {
-      state.rentang = e.target.value;
-      if (state.rentang !== 'custom') state.pilihTanggalBuka = false;
+    // Toggle dropdown Rentang Waktu
+    document.getElementById('pl03-rentang-btn').addEventListener('click', function () {
+      state.dropdownBuka = !state.dropdownBuka;
+      if (state.dropdownBuka) state.pilihTanggalBuka = false;
       render(container, params);
     });
 
+    // Pilih opsi Rentang Waktu
+    container.querySelectorAll('[data-rentang-opsi]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.rentang = btn.getAttribute('data-rentang-opsi');
+        state.dropdownBuka = false;
+        state.pilihTanggalBuka = false;
+        state.errorTanggal = '';
+        state.halaman = 1;
+        render(container, params);
+      });
+    });
+
+    // Toggle popover Pilih Tanggal
     document.getElementById('pl03-toggle-tgl').addEventListener('click', function () {
       state.pilihTanggalBuka = !state.pilihTanggalBuka;
+      if (state.pilihTanggalBuka) {
+        state.dropdownBuka = false;
+        state.errorTanggal = '';
+        if (state.tglMulai) state.draftMulai = state.tglMulai;
+        if (state.tglAkhir) state.draftAkhir = state.tglAkhir;
+      }
       render(container, params);
     });
+
+    var inpMulai = document.getElementById('pl03-mulai');
+    if (inpMulai) {
+      inpMulai.addEventListener('input', function (e) {
+        state.draftMulai = e.target.value;
+        if (state.errorTanggal) {
+          state.errorTanggal = '';
+          render(container, params);
+        }
+      });
+    }
+
+    var inpAkhir = document.getElementById('pl03-akhir');
+    if (inpAkhir) {
+      inpAkhir.addEventListener('input', function (e) {
+        state.draftAkhir = e.target.value;
+        if (state.errorTanggal) {
+          state.errorTanggal = '';
+          render(container, params);
+        }
+      });
+    }
+
+    var btnTutupTgl = document.getElementById('pl03-tutup-tgl');
+    if (btnTutupTgl) {
+      btnTutupTgl.addEventListener('click', function () {
+        state.pilihTanggalBuka = false;
+        state.errorTanggal = '';
+        render(container, params);
+      });
+    }
 
     var btnTerapkan = document.getElementById('pl03-terapkan-tgl');
     if (btnTerapkan) {
       btnTerapkan.addEventListener('click', function () {
-        state.tglMulai = document.getElementById('pl03-mulai').value;
-        state.tglAkhir = document.getElementById('pl03-akhir').value;
+        var mulai = document.getElementById('pl03-mulai').value;
+        var akhir = document.getElementById('pl03-akhir').value;
+        state.draftMulai = mulai;
+        state.draftAkhir = akhir;
+        if (!mulai && !akhir) {
+          state.errorTanggal = 'Pilih minimal satu tanggal (Dari tanggal atau Sampai tanggal).';
+          render(container, params);
+          return;
+        }
+        if (mulai && akhir && mulai > akhir) {
+          state.errorTanggal = 'Tanggal mulai tidak boleh lebih besar dari tanggal akhir.';
+          render(container, params);
+          return;
+        }
+        state.tglMulai = mulai;
+        state.tglAkhir = akhir;
         state.rentang = 'custom';
-        render(container, params);
-      });
-    }
-
-    var btnResetTgl = document.getElementById('pl03-reset-tgl');
-    if (btnResetTgl) {
-      btnResetTgl.addEventListener('click', function () {
-        state.tglMulai = '';
-        state.tglAkhir = '';
-        state.rentang = '5';
         state.pilihTanggalBuka = false;
+        state.errorTanggal = '';
+        state.halaman = 1;
         render(container, params);
       });
     }
 
-    var btnLihatSemua = document.getElementById('pl03-lihat-semua');
-    if (btnLihatSemua) {
-      btnLihatSemua.addEventListener('click', function () {
-        state.rentang = 'all';
-        state.pilihTanggalBuka = false;
-        render(container, params);
+    // Coba lagi pada state error (Layar 6)
+    var btnCobaLagi = document.getElementById('pl03-coba-lagi');
+    if (btnCobaLagi) {
+      btnCobaLagi.addEventListener('click', function () {
+        window.Spiritz.navigate('pl03', { playerId: pemain.id }, { replace: true });
       });
     }
 
+    // Paginasi tabel
+    container.querySelectorAll('[data-page]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.halaman = parseInt(btn.getAttribute('data-page'), 10);
+        render(container, params);
+      });
+    });
+
+    var prevBtn = document.getElementById('pl03-prev');
+    if (prevBtn) {
+      prevBtn.addEventListener('click', function () {
+        if (state.halaman > 1) {
+          state.halaman -= 1;
+          render(container, params);
+        }
+      });
+    }
+
+    var nextBtn = document.getElementById('pl03-next');
+    if (nextBtn) {
+      nextBtn.addEventListener('click', function () {
+        var maxHal = Math.max(1, Math.ceil(lagaSekarang.length / state.perHalaman));
+        if (state.halaman < maxHal) {
+          state.halaman += 1;
+          render(container, params);
+        }
+      });
+    }
+
+    // Klik Detail -> PL02
     container.querySelectorAll('[data-detail-laga]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         window.Spiritz.navigate('pl02', {

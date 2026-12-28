@@ -11,13 +11,12 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 (function () {
   var state = {
     calonId: 'c6',
-    tab: 'profil',         // 'profil' | 'statistik' | 'media'
-    subStat: 'per_laga',   // 'per_laga' | 'umum' | 'catat'
+    tab: 'profil',
+    subStat: 'per_laga',
     waktuSimpan: '16.28',
     pesanUpload: '',
     errorUpload: '',
     errorProfil: '',
-    // State pencatatan pertandingan calon pemain (gaya ST01)
     catatLaga: null
   };
 
@@ -39,7 +38,6 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     };
   }
 
-  // Cek kelengkapan 3 bagian wajib sebelum laporan bisa dikirim
   function cekKelengkapan(c) {
     var profilOk = Boolean(
       c.posisi && c.jenisKelamin &&
@@ -58,6 +56,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
   function renderLaporan(container, params) {
     var utils = window.Spiritz.utils;
+    var ui = window.Spiritz.ui;
     if (params && params.calonId) state.calonId = params.calonId;
     if (params && params.tab) state.tab = params.tab;
 
@@ -70,47 +69,51 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     if (state.tab === 'profil') {
       var posisiList = ['Point Guard', 'Shooting Guard', 'Small Forward', 'Power Forward', 'Center'];
       kontenTab =
-        (state.errorProfil ? '<div class="alert alert-error"><span>' + state.errorProfil + '</span></div>' : '') +
-        '<div class="card">' +
-          '<h2 class="card-title">Identitas Calon Pemain</h2>' +
-          '<p class="card-subtitle">Nama dan Tim Terakhir diisi oleh pelatih. Lengkapi posisi, jenis kelamin, data fisik, dan tes atletik.</p>' +
-
-          '<div class="info-grid-2">' +
-            '<div class="form-group"><label class="form-label">Nama (Diisi pelatih)</label><input class="input" value="' + calon.nama + '" disabled /></div>' +
-            '<div class="form-group"><label class="form-label">Tim Terakhir (Diisi pelatih)</label><input class="input" value="' + calon.timTerakhir + '" disabled /></div>' +
-          '</div>' +
-
-          '<div class="form-group" style="margin-bottom:16px">' +
-            '<label class="form-label">Posisi <span class="req-star">*</span></label>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-              posisiList.map(function (pos) {
-                return '<button type="button" class="btn btn-sm ' + (calon.posisi === pos ? 'btn-primary' : 'btn-secondary') + '" data-sc01-pos="' + pos + '">' + pos + '</button>';
-              }).join('') +
+        (state.errorProfil ? ui.Banner({ message: state.errorProfil, variant: 'error' }) : '') +
+        ui.Card({
+          title: 'Identitas Calon Pemain',
+          subtitle: 'Nama dan Tim Terakhir diisi oleh pelatih. Lengkapi posisi, jenis kelamin, data fisik, dan tes atletik.',
+          content:
+            '<div class="flex-grid-2">' +
+              ui.Input({ label: 'Nama (Diisi pelatih)', value: calon.nama, disabled: true }) +
+              ui.Input({ label: 'Tim Terakhir (Diisi pelatih)', value: calon.timTerakhir, disabled: true }) +
             '</div>' +
-          '</div>' +
 
-          '<div class="form-group" style="margin-bottom:20px">' +
-            '<label class="form-label">Jenis Kelamin <span class="req-star">*</span></label>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-              ['Laki-laki', 'Perempuan'].map(function (jk) {
-                return '<button type="button" class="btn btn-sm ' + (calon.jenisKelamin === jk ? 'btn-primary' : 'btn-secondary') + '" data-sc01-jk="' + jk + '">' + jk + '</button>';
-              }).join('') +
+            '<div class="form-group">' +
+              '<label class="form-label text-body-small-semibold">Posisi <span class="req-star">*</span></label>' +
+              '<div class="flex-row-wrap">' +
+                posisiList.map(function (pos) {
+                  return ui.Button({ label: pos, variant: calon.posisi === pos ? 'primary' : 'secondary', size: 'S', attrs: { 'data-sc01-pos': pos } });
+                }).join('') +
+              '</div>' +
             '</div>' +
-          '</div>' +
 
-          '<div class="section-heading">Data Fisik</div>' +
-          '<div class="info-grid-3" style="margin-bottom:20px">' +
-            '<div class="form-group"><label class="form-label" for="sc01-tinggi">Tinggi Badan <span class="req-star">*</span></label><div class="input-unit"><input id="sc01-tinggi" type="number" value="' + (calon.tinggi || '') + '" placeholder="185" /><span>cm</span></div></div>' +
-            '<div class="form-group"><label class="form-label" for="sc01-berat">Berat Badan <span class="req-star">*</span></label><div class="input-unit"><input id="sc01-berat" type="number" value="' + (calon.berat || '') + '" placeholder="78" /><span>kg</span></div></div>' +
-            '<div class="form-group"><label class="form-label" for="sc01-wingspan">Wingspan <span class="req-star">*</span></label><div class="input-unit"><input id="sc01-wingspan" type="number" value="' + (calon.wingspan || '') + '" placeholder="190" /><span>cm</span></div></div>' +
-          '</div>' +
+            '<div class="form-group">' +
+              '<label class="form-label text-body-small-semibold">Jenis Kelamin <span class="req-star">*</span></label>' +
+              '<div class="flex-row-wrap">' +
+                ['Laki-laki', 'Perempuan'].map(function (jk) {
+                  return ui.Button({ label: jk, variant: calon.jenisKelamin === jk ? 'primary' : 'secondary', size: 'S', attrs: { 'data-sc01-jk': jk } });
+                }).join('') +
+              '</div>' +
+            '</div>' +
 
-          '<div class="section-heading">Kemampuan Atletik</div>' +
-          '<div class="info-grid-2" style="margin-bottom:0">' +
-            '<div class="form-group"><label class="form-label" for="sc01-lari">Kecepatan Lari <span class="req-star">*</span></label><div class="input-unit"><input id="sc01-lari" type="number" step="0.1" value="' + (calon.kecepatanLari || '') + '" placeholder="4.2" /><span>detik</span></div></div>' +
-            '<div class="form-group"><label class="form-label" for="sc01-loncat">Tinggi Loncatan Maksimal <span class="req-star">*</span></label><div class="input-unit"><input id="sc01-loncat" type="number" value="' + (calon.loncatanMaks || '') + '" placeholder="70" /><span>cm</span></div></div>' +
-          '</div>' +
-        '</div>';
+            '<div class="flex-col">' +
+              '<div class="section-heading text-overline">Data Fisik</div>' +
+              '<div class="flex-grid-3">' +
+                ui.Input({ id: 'sc01-tinggi', label: 'Tinggi Badan', required: true, as: 'unit', unit: 'cm', value: calon.tinggi || '', placeholder: '185' }) +
+                ui.Input({ id: 'sc01-berat', label: 'Berat Badan', required: true, as: 'unit', unit: 'kg', value: calon.berat || '', placeholder: '78' }) +
+                ui.Input({ id: 'sc01-wingspan', label: 'Wingspan', required: true, as: 'unit', unit: 'cm', value: calon.wingspan || '', placeholder: '190' }) +
+              '</div>' +
+            '</div>' +
+
+            '<div class="flex-col">' +
+              '<div class="section-heading text-overline">Kemampuan Atletik</div>' +
+              '<div class="flex-grid-2">' +
+                ui.Input({ id: 'sc01-lari', label: 'Kecepatan Lari', required: true, as: 'unit', unit: 'detik', step: '0.1', value: calon.kecepatanLari || '', placeholder: '4.2' }) +
+                ui.Input({ id: 'sc01-loncat', label: 'Tinggi Loncatan Maksimal', required: true, as: 'unit', unit: 'cm', value: calon.loncatanMaks || '', placeholder: '70' }) +
+              '</div>' +
+            '</div>'
+        });
     }
 
     // --- TAB 2: STATISTIK ---
@@ -121,122 +124,143 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         var poinLive = utils.hitungPoin(cl);
 
         kontenTab =
-          (cl.error ? '<div class="alert alert-error"><span>' + cl.error + '</span></div>' : '') +
-          '<div class="card" style="margin-bottom:16px">' +
-            '<h2 class="card-title">Informasi Pertandingan · Pertandingan ke-' + noKe + '</h2>' +
-            '<p class="card-subtitle">Dipakai pelatih untuk membaca konteks statistik pertandingan ini.</p>' +
-            '<div class="info-grid-2" style="margin-bottom:12px">' +
-              '<div class="form-group"><label class="form-label" for="cl-tgl">Tanggal Pertandingan <span class="req-star">*</span></label><input id="cl-tgl" type="date" class="input" value="' + cl.tanggal + '" /></div>' +
-              '<div class="form-group"><label class="form-label" for="cl-lawan">Tim Lawan <span class="req-star">*</span></label><input id="cl-lawan" type="text" class="input" placeholder="Contoh: Pelita Jaya Muda" value="' + cl.lawan.replace(/"/g, '&quot;') + '" /></div>' +
-            '</div>' +
-            '<div class="info-grid-2" style="margin-bottom:0">' +
-              '<div class="form-group"><label class="form-label" for="cl-tempat">Tempat <span class="req-star">*</span></label><input id="cl-tempat" type="text" class="input" placeholder="Contoh: GOR Amongrogo" value="' + cl.tempat.replace(/"/g, '&quot;') + '" /></div>' +
-              '<div class="form-group"><label class="form-label" for="cl-jenis">Kategori</label>' +
-                '<select id="cl-jenis" class="select">' +
-                  ['Liga', 'Turnamen', 'Friendly/Sparring'].map(function (j) { return '<option value="' + j + '" ' + (cl.jenis === j ? 'selected' : '') + '>' + j + '</option>'; }).join('') +
-                '</select>' +
+          (cl.error ? ui.Banner({ message: cl.error, variant: 'error' }) : '') +
+          ui.Card({
+            title: 'Informasi Pertandingan · Pertandingan ke-' + noKe,
+            subtitle: 'Dipakai pelatih untuk membaca konteks statistik pertandingan ini.',
+            content:
+              '<div class="flex-grid-2">' +
+                ui.Input({ id: 'cl-tgl', label: 'Tanggal Pertandingan', required: true, type: 'date', value: cl.tanggal }) +
+                ui.Input({ id: 'cl-lawan', label: 'Tim Lawan', required: true, placeholder: 'Contoh: Pelita Jaya Muda', value: cl.lawan }) +
               '</div>' +
-            '</div>' +
+              '<div class="flex-grid-2">' +
+                ui.Input({ id: 'cl-tempat', label: 'Tempat', required: true, placeholder: 'Contoh: GOR Amongrogo', value: cl.tempat }) +
+                ui.Input({
+                  id: 'cl-jenis',
+                  label: 'Kategori',
+                  as: 'select',
+                  options: ['Liga', 'Turnamen', 'Friendly/Sparring'],
+                  value: cl.jenis
+                }) +
+              '</div>'
+          }) +
+
+          '<div class="flex-grid-2">' +
+            ui.Card({
+              content:
+                '<div class="flex-between">' +
+                  '<h2 class="card-title text-h4">Pencatatan · ' + calon.nama + '</h2>' +
+                  ui.Button({ label: '↶ Undo Terakhir', variant: 'secondary', size: 'S', id: 'cl-undo', disabled: cl.riwayatAksi.length === 0 }) +
+                '</div>' +
+                '<div class="flex-col-sm">' +
+                  '<div class="section-heading text-overline">Serangan</div>' +
+                  '<div class="aksi-flex-2">' +
+                    ['FG Masuk', 'FG Gagal', '3P Masuk', '3P Gagal', 'FT Masuk', 'FT Gagal', 'Assist'].map(function (k) {
+                      return ui.Button({
+                        label: k,
+                        variant: k.indexOf('Masuk') !== -1 ? 'primary' : 'secondary',
+                        size: 'M',
+                        attrs: { 'data-cl-aksi': k },
+                        track: 'SC01 Catat ' + k
+                      });
+                    }).join('') +
+                  '</div>' +
+                '</div>' +
+                '<div class="flex-col-sm">' +
+                  '<div class="section-heading text-overline">Pertahanan</div>' +
+                  '<div class="aksi-flex-3">' +
+                    ['Rebound', 'Steal', 'Block'].map(function (k) {
+                      return ui.Button({ label: k, variant: 'secondary', size: 'M', attrs: { 'data-cl-aksi': k } });
+                    }).join('') +
+                  '</div>' +
+                '</div>' +
+                '<div class="flex-col-sm">' +
+                  '<div class="section-heading text-overline">Kesalahan</div>' +
+                  ui.Button({ label: 'Turnover', variant: 'secondary', size: 'M', fullWidth: true, attrs: { 'data-cl-aksi': 'Turnover' } }) +
+                '</div>'
+            }) +
+
+            ui.Card({
+              title: 'Statistik Pertandingan Ini',
+              subtitle: 'Terhitung otomatis dari kejadian yang diklik.',
+              content:
+                '<div class="flex-grid-3">' +
+                  '<div class="stat-card highlight"><div class="text-caption-semibold text-muted">Point</div><div class="text-h3 text-accent tabular-nums">' + poinLive + '</div></div>' +
+                  '<div class="stat-card"><div class="text-caption-semibold text-muted">Assist</div><div class="text-h3 tabular-nums">' + cl.ast + '</div></div>' +
+                  '<div class="stat-card"><div class="text-caption-semibold text-muted">Rebound</div><div class="text-h3 tabular-nums">' + cl.reb + '</div></div>' +
+                '</div>' +
+                '<div class="flex-col-sm">' +
+                  '<div class="kv-row text-body-small"><span class="text-muted">FG / FGA (FG%)</span><strong>' + cl.fg + ' / ' + cl.fga + ' (' + utils.formatPersen(cl.fg, cl.fga, 1) + ')</strong></div>' +
+                  '<div class="kv-row text-body-small"><span class="text-muted">3P / 3PA (3P%)</span><strong>' + cl.p3 + ' / ' + cl.p3a + ' (' + utils.formatPersen(cl.p3, cl.p3a, 1) + ')</strong></div>' +
+                  '<div class="kv-row text-body-small"><span class="text-muted">FT / FTA (FT%)</span><strong>' + cl.ft + ' / ' + cl.fta + ' (' + utils.formatPersen(cl.ft, cl.fta, 1) + ')</strong></div>' +
+                  '<div class="kv-row text-body-small"><span class="text-muted">Steal / Block / Turnover</span><strong>' + cl.stl + ' / ' + cl.blk + ' / ' + cl.to + '</strong></div>' +
+                '</div>'
+            }) +
           '</div>' +
 
-          '<div class="info-grid-2" style="align-items:start">' +
-            '<div class="card">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">' +
-                '<h2 class="card-title" style="margin:0">Pencatatan · ' + calon.nama + '</h2>' +
-                '<button type="button" class="btn btn-secondary btn-sm" id="cl-undo" ' + (cl.riwayatAksi.length === 0 ? 'disabled' : '') + '>↶ Undo Terakhir</button>' +
-              '</div>' +
-              '<div class="section-heading">Serangan</div>' +
-              '<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px">' +
-                ['FG Masuk', 'FG Gagal', '3P Masuk', '3P Gagal', 'FT Masuk', 'FT Gagal', 'Assist'].map(function (k) {
-                  var cls = k.indexOf('Masuk') !== -1 ? 'btn-primary' : 'btn-secondary';
-                  return '<button type="button" class="btn ' + cls + '" data-cl-aksi="' + k + '" data-track="SC01 Catat ' + k + '">' + k + '</button>';
-                }).join('') +
-              '</div>' +
-              '<div class="section-heading">Pertahanan</div>' +
-              '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">' +
-                ['Rebound', 'Steal', 'Block'].map(function (k) {
-                  return '<button type="button" class="btn btn-secondary" data-cl-aksi="' + k + '">' + k + '</button>';
-                }).join('') +
-              '</div>' +
-              '<div class="section-heading">Kesalahan</div>' +
-              '<button type="button" class="btn btn-danger-soft" style="width:100%" data-cl-aksi="Turnover">Turnover</button>' +
-            '</div>' +
-
-            '<div class="card">' +
-              '<h2 class="card-title">Statistik Pertandingan Ini</h2>' +
-              '<p class="card-subtitle">Terhitung otomatis dari kejadian yang diklik.</p>' +
-              '<div class="stat-grid-3" style="margin-bottom:14px">' +
-                '<div class="stat-card highlight"><div class="stat-label">Point</div><div class="stat-value accent">' + poinLive + '</div></div>' +
-                '<div class="stat-card"><div class="stat-label">Assist</div><div class="stat-value">' + cl.ast + '</div></div>' +
-                '<div class="stat-card"><div class="stat-label">Rebound</div><div class="stat-value">' + cl.reb + '</div></div>' +
-              '</div>' +
-              '<div class="kv-row"><span class="kv-key">FG / FGA (FG%)</span><span class="kv-val">' + cl.fg + ' / ' + cl.fga + ' (' + utils.formatPersen(cl.fg, cl.fga, 1) + ')</span></div>' +
-              '<div class="kv-row"><span class="kv-key">3P / 3PA (3P%)</span><span class="kv-val">' + cl.p3 + ' / ' + cl.p3a + ' (' + utils.formatPersen(cl.p3, cl.p3a, 1) + ')</span></div>' +
-              '<div class="kv-row"><span class="kv-key">FT / FTA (FT%)</span><span class="kv-val">' + cl.ft + ' / ' + cl.fta + ' (' + utils.formatPersen(cl.ft, cl.fta, 1) + ')</span></div>' +
-              '<div class="kv-row"><span class="kv-key">Steal / Block / Turnover</span><span class="kv-val">' + cl.stl + ' / ' + cl.blk + ' / ' + cl.to + '</span></div>' +
-            '</div>' +
-          '</div>' +
-
-          '<div style="display:flex;justify-content:flex-end;gap:12px">' +
-            '<button type="button" class="btn btn-secondary" id="cl-batal">Batalkan</button>' +
-            '<button type="button" class="btn btn-primary" id="cl-simpan" data-track="SC01 Simpan Statistik Pertandingan">Simpan Statistik Pertandingan</button>' +
+          '<div class="flex-end">' +
+            ui.Button({ label: 'Batalkan', variant: 'secondary', size: 'M', id: 'cl-batal' }) +
+            ui.Button({ label: 'Simpan Statistik Pertandingan', variant: 'primary', size: 'M', id: 'cl-simpan', track: 'SC01 Simpan Statistik Pertandingan' }) +
           '</div>';
       } else {
         var subTabHtml =
-          '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:16px">' +
-            '<div style="display:flex;gap:8px">' +
-              '<button type="button" class="btn btn-sm ' + (state.subStat === 'per_laga' ? 'btn-primary' : 'btn-secondary') + '" data-substat="per_laga">Per Pertandingan (' + (calon.riwayatLaga || []).length + ')</button>' +
-              '<button type="button" class="btn btn-sm ' + (state.subStat === 'umum' ? 'btn-primary' : 'btn-secondary') + '" data-substat="umum">Statistik Umum (Dihitung Sistem)</button>' +
+          '<div class="flex-between">' +
+            '<div class="flex-row-wrap">' +
+              ui.Button({ label: 'Per Pertandingan (' + (calon.riwayatLaga || []).length + ')', variant: state.subStat === 'per_laga' ? 'primary' : 'secondary', size: 'S', attrs: { 'data-substat': 'per_laga' } }) +
+              ui.Button({ label: 'Statistik Umum (Dihitung Sistem)', variant: state.subStat === 'umum' ? 'primary' : 'secondary', size: 'S', attrs: { 'data-substat': 'umum' } }) +
             '</div>' +
-            '<button type="button" class="btn btn-primary btn-sm" id="sc01-catat-baru" data-track="SC01 Catat Pertandingan Baru">+ Catat Pertandingan ke-' + ((calon.riwayatLaga || []).length + 1) + '</button>' +
+            ui.Button({ label: '+ Catat Pertandingan ke-' + ((calon.riwayatLaga || []).length + 1), variant: 'primary', size: 'S', id: 'sc01-catat-baru', track: 'SC01 Catat Pertandingan Baru' }) +
           '</div>';
 
         if (state.subStat === 'per_laga') {
           var laga = calon.riwayatLaga || [];
           kontenTab = subTabHtml + (laga.length === 0
-            ? '<div class="empty-state"><h3>Belum ada pertandingan tercatat (wajib)</h3><p>Catat minimal 1 pertandingan calon pemain agar statistik umum dapat dihitung sistem.</p></div>'
-            : '<div class="table-wrap"><table class="data-table"><thead><tr>' +
-                '<th>Pertandingan</th><th class="num">Point</th><th class="num">Assist</th>' +
-                '<th class="num">FG</th><th class="num">FGA</th><th class="num pct-col">FG%</th>' +
-                '<th class="num">3P</th><th class="num">3PA</th><th class="num pct-col">3P%</th>' +
-                '<th class="num">FT</th><th class="num">FTA</th><th class="num pct-col">FT%</th>' +
-                '<th class="num">Rebound</th><th class="num">Steal</th><th class="num">Block</th><th class="num">Turnover</th>' +
-              '</tr></thead><tbody>' +
-              laga.map(function (g, idx) {
-                return (
+            ? '<div class="empty-state"><h3 class="text-h4">Belum ada pertandingan tercatat (wajib)</h3><p class="text-body-small text-muted">Catat minimal 1 pertandingan calon pemain agar statistik umum dapat dihitung sistem.</p></div>'
+            : ui.Table({
+                headHtml:
                   '<tr>' +
-                    '<td><strong>Pertandingan ke-' + (g.nomorLaga || (idx + 1)) + '</strong><div>' + utils.formatTanggal(g.tanggal, true) + ' · ' + g.lawan + '</div><div style="font-size:12px;color:var(--text-secondary)">' + g.tempat + ' · ' + g.jenis + '</div></td>' +
-                    '<td class="num"><strong>' + utils.hitungPoin(g) + '</strong></td>' +
-                    '<td class="num">' + g.ast + '</td>' +
-                    '<td class="num">' + g.fg + '</td><td class="num">' + g.fga + '</td><td class="num pct-col">' + utils.formatPersen(g.fg, g.fga, 1) + '</td>' +
-                    '<td class="num">' + g.p3 + '</td><td class="num">' + g.p3a + '</td><td class="num pct-col">' + utils.formatPersen(g.p3, g.p3a, 1) + '</td>' +
-                    '<td class="num">' + g.ft + '</td><td class="num">' + g.fta + '</td><td class="num pct-col">' + utils.formatPersen(g.ft, g.fta, 1) + '</td>' +
-                    '<td class="num">' + g.reb + '</td><td class="num">' + g.stl + '</td><td class="num">' + g.blk + '</td><td class="num">' + g.to + '</td>' +
-                  '</tr>'
-                );
-              }).join('') +
-              '</tbody></table></div>');
+                    '<th>Pertandingan</th><th class="num">Point</th><th class="num">Assist</th>' +
+                    '<th class="num">FG</th><th class="num">FGA</th><th class="num pct-col">FG%</th>' +
+                    '<th class="num">3P</th><th class="num">3PA</th><th class="num pct-col">3P%</th>' +
+                    '<th class="num">FT</th><th class="num">FTA</th><th class="num pct-col">FT%</th>' +
+                    '<th class="num">Rebound</th><th class="num">Steal</th><th class="num">Block</th><th class="num">Turnover</th>' +
+                  '</tr>',
+                bodyHtml: laga.map(function (g, idx) {
+                  return (
+                    '<tr>' +
+                      '<td><div class="text-body-small-semibold">Pertandingan ke-' + (g.nomorLaga || (idx + 1)) + '</div><div>' + utils.formatTanggal(g.tanggal, true) + ' · ' + g.lawan + '</div><div class="text-caption text-muted">' + g.tempat + ' · ' + g.jenis + '</div></td>' +
+                      '<td class="num"><strong>' + utils.hitungPoin(g) + '</strong></td>' +
+                      '<td class="num">' + g.ast + '</td>' +
+                      '<td class="num">' + g.fg + '</td><td class="num">' + g.fga + '</td><td class="num pct-col">' + utils.formatPersen(g.fg, g.fga, 1) + '</td>' +
+                      '<td class="num">' + g.p3 + '</td><td class="num">' + g.p3a + '</td><td class="num pct-col">' + utils.formatPersen(g.p3, g.p3a, 1) + '</td>' +
+                      '<td class="num">' + g.ft + '</td><td class="num">' + g.fta + '</td><td class="num pct-col">' + utils.formatPersen(g.ft, g.fta, 1) + '</td>' +
+                      '<td class="num">' + g.reb + '</td><td class="num">' + g.stl + '</td><td class="num">' + g.blk + '</td><td class="num">' + g.to + '</td>' +
+                    '</tr>'
+                  );
+                }).join('')
+              }));
         } else {
           var stat = utils.hitungStatUmum(calon.riwayatLaga);
           kontenTab = subTabHtml + (stat.jumlahLaga === 0
-            ? '<div class="empty-state"><h3>Belum ada statistik umum</h3><p>Catat minimal 1 pertandingan terlebih dahulu.</p></div>'
-            : '<div class="card">' +
-                '<h2 class="card-title">Statistik Umum</h2>' +
-                '<p class="card-subtitle">Dihitung otomatis oleh sistem dari ' + stat.jumlahLaga + ' pertandingan tercatat.</p>' +
-                '<div class="stat-grid-6" style="margin-bottom:18px">' +
-                  '<div class="stat-card highlight"><div class="stat-label">PPG</div><div class="stat-value accent">' + utils.formatAngka(stat.ppg, 1) + '</div></div>' +
-                  '<div class="stat-card"><div class="stat-label">RPG</div><div class="stat-value">' + utils.formatAngka(stat.rpg, 1) + '</div></div>' +
-                  '<div class="stat-card"><div class="stat-label">APG</div><div class="stat-value">' + utils.formatAngka(stat.apg, 1) + '</div></div>' +
-                  '<div class="stat-card"><div class="stat-label">BPG</div><div class="stat-value">' + utils.formatAngka(stat.bpg, 1) + '</div></div>' +
-                  '<div class="stat-card"><div class="stat-label">SPG</div><div class="stat-value">' + utils.formatAngka(stat.spg, 1) + '</div></div>' +
-                  '<div class="stat-card"><div class="stat-label">TPG</div><div class="stat-value">' + utils.formatAngka(stat.tpg, 1) + '</div></div>' +
-                '</div>' +
-                '<div class="stat-grid-3">' +
-                  '<div class="stat-card"><div class="stat-label">FG%</div><div class="stat-value">' + utils.formatPersen(stat.fg, stat.fga, 1) + '</div><div class="stat-desc">FG ' + stat.fg + ' / FGA ' + stat.fga + '</div></div>' +
-                  '<div class="stat-card"><div class="stat-label">3P%</div><div class="stat-value">' + utils.formatPersen(stat.p3, stat.p3a, 1) + '</div><div class="stat-desc">3P ' + stat.p3 + ' / 3PA ' + stat.p3a + '</div></div>' +
-                  '<div class="stat-card"><div class="stat-label">FT%</div><div class="stat-value">' + utils.formatPersen(stat.ft, stat.fta, 1) + '</div><div class="stat-desc">FT ' + stat.ft + ' / FTA ' + stat.fta + '</div></div>' +
-                '</div>' +
-              '</div>');
+            ? '<div class="empty-state"><h3 class="text-h4">Belum ada statistik umum</h3><p class="text-body-small text-muted">Catat minimal 1 pertandingan terlebih dahulu.</p></div>'
+            : ui.Card({
+                title: 'Statistik Umum',
+                subtitle: 'Dihitung otomatis oleh sistem dari ' + stat.jumlahLaga + ' pertandingan tercatat.',
+                content:
+                  '<div class="flex-grid-6">' +
+                    '<div class="stat-card highlight"><div class="text-caption-semibold text-muted">PPG</div><div class="text-h3 text-accent tabular-nums">' + utils.formatAngka(stat.ppg, 1) + '</div></div>' +
+                    '<div class="stat-card"><div class="text-caption-semibold text-muted">RPG</div><div class="text-h3 tabular-nums">' + utils.formatAngka(stat.rpg, 1) + '</div></div>' +
+                    '<div class="stat-card"><div class="text-caption-semibold text-muted">APG</div><div class="text-h3 tabular-nums">' + utils.formatAngka(stat.apg, 1) + '</div></div>' +
+                    '<div class="stat-card"><div class="text-caption-semibold text-muted">BPG</div><div class="text-h3 tabular-nums">' + utils.formatAngka(stat.bpg, 1) + '</div></div>' +
+                    '<div class="stat-card"><div class="text-caption-semibold text-muted">SPG</div><div class="text-h3 tabular-nums">' + utils.formatAngka(stat.spg, 1) + '</div></div>' +
+                    '<div class="stat-card"><div class="text-caption-semibold text-muted">TPG</div><div class="text-h3 tabular-nums">' + utils.formatAngka(stat.tpg, 1) + '</div></div>' +
+                  '</div>' +
+                  '<div class="flex-grid-3">' +
+                    '<div class="stat-card"><div class="text-caption-semibold text-muted">FG%</div><div class="text-h3 tabular-nums">' + utils.formatPersen(stat.fg, stat.fga, 1) + '</div><div class="text-caption text-muted">FG ' + stat.fg + ' / FGA ' + stat.fga + '</div></div>' +
+                    '<div class="stat-card"><div class="text-caption-semibold text-muted">3P%</div><div class="text-h3 tabular-nums">' + utils.formatPersen(stat.p3, stat.p3a, 1) + '</div><div class="text-caption text-muted">3P ' + stat.p3 + ' / 3PA ' + stat.p3a + '</div></div>' +
+                    '<div class="stat-card"><div class="text-caption-semibold text-muted">FT%</div><div class="text-h3 tabular-nums">' + utils.formatPersen(stat.ft, stat.fta, 1) + '</div><div class="text-caption text-muted">FT ' + stat.ft + ' / FTA ' + stat.fta + '</div></div>' +
+                  '</div>'
+              }));
         }
       }
     }
@@ -245,60 +269,70 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     else {
       var daftarMedia = calon.media || [];
       kontenTab =
-        (state.pesanUpload ? '<div class="alert alert-success"><span>' + state.pesanUpload + '</span></div>' : '') +
-        (state.errorUpload ? '<div class="alert alert-error"><span>' + state.errorUpload + '</span></div>' : '') +
-        '<div class="card" style="margin-bottom:16px">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">' +
-            '<div>' +
-              '<h2 class="card-title">Foto atau Video <span class="badge badge-danger" style="margin-left:6px">Wajib diisi</span></h2>' +
-              '<p class="card-subtitle" style="margin-bottom:0">Unggah foto atau video aksi calon pemain (maks. 50 MB per file). Bisa memilih lebih dari satu file.</p>' +
-            '</div>' +
-            '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-              '<label class="btn btn-primary" style="cursor:pointer" data-track="SC01 Pilih Foto atau Video">Pilih Foto atau Video<input id="sc01-file-input" type="file" multiple accept="image/*,video/*" style="display:none" /></label>' +
-              '<button type="button" class="btn btn-soft" id="sc01-media-demo" data-track="SC01 Tambah Media Contoh">+ Tambah Media Contoh</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
+        (state.pesanUpload ? ui.Banner({ message: state.pesanUpload, variant: 'success' }) : '') +
+        (state.errorUpload ? ui.Banner({ message: state.errorUpload, variant: 'error' }) : '') +
+        ui.Card({
+          content:
+            '<div class="flex-between">' +
+              '<div class="card-header-block">' +
+                '<div class="flex-row-wrap">' +
+                  '<h2 class="card-title text-h4">Foto atau Video</h2>' +
+                  ui.Chip({ label: 'Wajib diisi', variant: 'error' }) +
+                '</div>' +
+                '<p class="card-subtitle text-body-small">Unggah foto atau video aksi calon pemain (maks. 50 MB per file). Bisa memilih lebih dari satu file.</p>' +
+              '</div>' +
+              '<div class="flex-row-wrap">' +
+                ui.Button({
+                  as: 'label',
+                  variant: 'primary',
+                  size: 'M',
+                  track: 'SC01 Pilih Foto atau Video',
+                  html: 'Pilih Foto atau Video<input id="sc01-file-input" type="file" multiple accept="image/*,video/*" hidden />'
+                }) +
+                ui.Button({ label: '+ Tambah Media Contoh', variant: 'secondary', size: 'M', id: 'sc01-media-demo', track: 'SC01 Tambah Media Contoh' }) +
+              '</div>' +
+            '</div>'
+        }) +
 
         (daftarMedia.length === 0
-          ? '<div class="empty-state"><h3>Belum ada file foto atau video</h3><p>Unggah minimal 1 foto atau video agar laporan dapat dikirim ke pelatih.</p></div>'
-          : '<div class="player-grid">' + daftarMedia.map(function (m) {
-              return (
-                '<div class="card" style="padding:14px;display:flex;align-items:center;justify-content:space-between;gap:10px">' +
-                  '<div>' +
-                    '<span class="badge ' + (m.jenis === 'Video' ? 'badge-primary' : 'badge-neutral') + '">' + m.jenis + '</span>' +
-                    '<div style="font-weight:600;margin-top:6px;word-break:break-all">' + m.nama + '</div>' +
-                    '<div class="helper-text">' + m.ukuran + '</div>' +
-                  '</div>' +
-                  '<button type="button" class="btn btn-danger-soft btn-sm" data-hapus-media="' + m.id + '">Hapus</button>' +
-                '</div>'
-              );
+          ? '<div class="empty-state"><h3 class="text-h4">Belum ada file foto atau video</h3><p class="text-body-small text-muted">Unggah minimal 1 foto atau video agar laporan dapat dikirim ke pelatih.</p></div>'
+          : '<div class="flex-grid-3">' + daftarMedia.map(function (m) {
+              return ui.Card({
+                content:
+                  '<div class="flex-between">' +
+                    '<div class="flex-col-sm flex-1">' +
+                      '<div>' + ui.Chip({ label: m.jenis, variant: m.jenis === 'Video' ? 'accent' : 'default' }) + '</div>' +
+                      '<div class="text-body-small-semibold break-all">' + m.nama + '</div>' +
+                      '<div class="text-caption text-muted">' + m.ukuran + '</div>' +
+                    '</div>' +
+                    ui.Button({ label: 'Hapus', variant: 'secondary', size: 'S', attrs: { 'data-hapus-media': m.id } }) +
+                  '</div>'
+              });
             }).join('') + '</div>');
     }
 
     container.innerHTML =
-      '<button type="button" class="page-back" id="sc01-kembali-daftar">‹ Daftar Tugas Pantauan</button>' +
+      '<button type="button" class="page-back text-body-small-semibold" id="sc01-kembali-daftar">‹ Daftar Tugas Pantauan</button>' +
 
       '<div class="page-header">' +
-        '<div>' +
-          '<h1 class="page-title">' + calon.nama + '</h1>' +
-          '<p class="page-subtitle">' + calon.timTerakhir + ' · <span style="color:var(--success);font-weight:600">✓ Tersimpan otomatis · ' + state.waktuSimpan + '</span></p>' +
+        '<div class="page-header-copy">' +
+          '<h1 class="page-title text-h2">' + calon.nama + '</h1>' +
+          '<p class="page-subtitle text-body-small">' + calon.timTerakhir + ' · <span class="text-success">✓ Tersimpan otomatis · ' + state.waktuSimpan + '</span></p>' +
         '</div>' +
         '<div class="page-actions">' +
-          '<span class="badge badge-warning">Draf · belum dikirim</span>' +
-          '<button type="button" class="btn btn-primary" id="sc01-periksa" data-track="SC01 Periksa Laporan">Periksa Laporan</button>' +
+          ui.Chip({ label: 'Draf · belum dikirim', variant: 'accent' }) +
+          ui.Button({ label: 'Periksa Laporan', variant: 'primary', size: 'M', id: 'sc01-periksa', track: 'SC01 Periksa Laporan' }) +
         '</div>' +
       '</div>' +
 
       '<div class="tabs">' +
-        '<button type="button" class="tab-btn ' + (state.tab === 'profil' ? 'active' : '') + '" data-sc01-tab="profil">Profil ' + (cek.profilOk ? '<span style="color:var(--success)">✓</span>' : '') + '</button>' +
-        '<button type="button" class="tab-btn ' + (state.tab === 'statistik' ? 'active' : '') + '" data-sc01-tab="statistik">Statistik ' + (cek.statOk ? '<span style="color:var(--success)">✓</span>' : '') + '</button>' +
-        '<button type="button" class="tab-btn ' + (state.tab === 'media' ? 'active' : '') + '" data-sc01-tab="media">Foto dan Video ' + (cek.mediaOk ? '<span style="color:var(--success)">✓</span>' : '') + '</button>' +
+        '<button type="button" class="tab-btn text-body-small-semibold ' + (state.tab === 'profil' ? 'active' : '') + '" data-sc01-tab="profil">Profil ' + (cek.profilOk ? '<span class="text-accent">✓</span>' : '') + '</button>' +
+        '<button type="button" class="tab-btn text-body-small-semibold ' + (state.tab === 'statistik' ? 'active' : '') + '" data-sc01-tab="statistik">Statistik ' + (cek.statOk ? '<span class="text-accent">✓</span>' : '') + '</button>' +
+        '<button type="button" class="tab-btn text-body-small-semibold ' + (state.tab === 'media' ? 'active' : '') + '" data-sc01-tab="media">Foto dan Video ' + (cek.mediaOk ? '<span class="text-accent">✓</span>' : '') + '</button>' +
       '</div>' +
 
       kontenTab;
 
-    // Event navigasi atas & tab
     document.getElementById('sc01-kembali-daftar').addEventListener('click', function () {
       window.Spiritz.navigate('sc02-daftar');
     });
@@ -316,7 +350,6 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       });
     });
 
-    // Event Tab Profil
     if (state.tab === 'profil') {
       container.querySelectorAll('[data-sc01-pos]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -354,7 +387,6 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       ikatAngka('sc01-loncat', 'loncatanMaks');
     }
 
-    // Event Tab Statistik
     if (state.tab === 'statistik') {
       container.querySelectorAll('[data-substat]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -443,12 +475,12 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           state.catatLaga = null;
           state.subStat = 'per_laga';
           perbaruiWaktuSimpan();
+          ui.Toast.show('Statistik pertandingan berhasil disimpan.');
           renderLaporan(container);
         });
       }
     }
 
-    // Event Tab Foto & Video
     if (state.tab === 'media') {
       var fileInput = document.getElementById('sc01-file-input');
       if (fileInput) {
@@ -506,9 +538,10 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     }
   }
 
-  // SC01 — Periksa Laporan Sebelum Dikirim (Skeleton Board 147, 159, 163)
+  // SC01 — Periksa Laporan Sebelum Dikirim
   function renderPeriksa(container, params) {
     var utils = window.Spiritz.utils;
+    var ui = window.Spiritz.ui;
     if (params && params.calonId) state.calonId = params.calonId;
     var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
     var cek = cekKelengkapan(calon);
@@ -520,71 +553,80 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     if (!cek.mediaOk) kurang.push('Foto atau Video (minimal 1 file)');
 
     container.innerHTML =
-      '<button type="button" class="page-back" id="sc01-kembali-lap">‹ Kembali ke Laporan</button>' +
+      '<button type="button" class="page-back text-body-small-semibold" id="sc01-kembali-lap">‹ Kembali ke Laporan</button>' +
 
       '<div class="page-header">' +
-        '<div>' +
-          '<h1 class="page-title">Periksa Laporan</h1>' +
-          '<p class="page-subtitle">' + calon.nama + ' · ' + calon.timTerakhir + ' — Pratinjau laporan sebelum dikirim ke pelatih.</p>' +
+        '<div class="page-header-copy">' +
+          '<h1 class="page-title text-h2">Periksa Laporan</h1>' +
+          '<p class="page-subtitle text-body-small">' + calon.nama + ' · ' + calon.timTerakhir + ' — Pratinjau laporan sebelum dikirim ke pelatih.</p>' +
         '</div>' +
       '</div>' +
 
       (!cek.semuaOk
-        ? '<div class="alert alert-error"><span>Laporan belum bisa dikirim. Lengkapi bagian wajib berikut: <strong>' + kurang.join(', ') + '</strong>.</span></div>'
-        : '<div class="alert alert-success"><span>Seluruh bagian wajib sudah lengkap. Periksa kembali lalu klik Kirim Laporan.</span></div>') +
+        ? ui.Banner({ message: 'Laporan belum bisa dikirim. Lengkapi bagian wajib berikut: <strong>' + kurang.join(', ') + '</strong>.', variant: 'error' })
+        : ui.Banner({ message: 'Seluruh bagian wajib sudah lengkap. Periksa kembali lalu klik Kirim Laporan.', variant: 'success' })) +
 
-      // Bagian 1: Profil
-      '<div class="card" style="margin-bottom:16px">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">' +
-          '<h2 class="card-title" style="margin:0">Profil Calon Pemain ' + (cek.profilOk ? '<span class="badge badge-success">Lengkap</span>' : '<span class="badge badge-danger">Belum lengkap</span>') + '</h2>' +
-          '<button type="button" class="btn btn-secondary btn-sm" data-perbaiki="profil">Perbaiki</button>' +
-        '</div>' +
-        '<div class="info-grid-2" style="margin-bottom:0">' +
-          '<div>' +
-            '<div class="kv-row"><span class="kv-key">Posisi / Jenis Kelamin</span><span class="kv-val">' + (calon.posisi || '-') + ' · ' + (calon.jenisKelamin || '-') + '</span></div>' +
-            '<div class="kv-row"><span class="kv-key">Tinggi / Berat / Wingspan</span><span class="kv-val">' + (calon.tinggi || '-') + ' cm / ' + (calon.berat || '-') + ' kg / ' + (calon.wingspan || '-') + ' cm</span></div>' +
+      ui.Card({
+        content:
+          '<div class="flex-between">' +
+            '<div class="flex-row-wrap">' +
+              '<h2 class="card-title text-h4">Profil Calon Pemain</h2>' +
+              ui.Chip({ label: cek.profilOk ? 'Lengkap' : 'Belum lengkap', variant: cek.profilOk ? 'accent' : 'error' }) +
+            '</div>' +
+            ui.Button({ label: 'Perbaiki', variant: 'secondary', size: 'S', attrs: { 'data-perbaiki': 'profil' } }) +
           '</div>' +
-          '<div>' +
-            '<div class="kv-row"><span class="kv-key">Kecepatan Lari</span><span class="kv-val">' + (calon.kecepatanLari ? utils.formatAngka(calon.kecepatanLari, 1) + ' detik' : '-') + '</span></div>' +
-            '<div class="kv-row"><span class="kv-key">Tinggi Loncatan Maksimal</span><span class="kv-val">' + (calon.loncatanMaks ? calon.loncatanMaks + ' cm' : '-') + '</span></div>' +
+          '<div class="flex-grid-2">' +
+            '<div class="flex-col-sm">' +
+              '<div class="kv-row text-body-small"><span class="text-muted">Posisi / Jenis Kelamin</span><strong>' + (calon.posisi || '-') + ' · ' + (calon.jenisKelamin || '-') + '</strong></div>' +
+              '<div class="kv-row text-body-small"><span class="text-muted">Tinggi / Berat / Wingspan</span><strong>' + (calon.tinggi || '-') + ' cm / ' + (calon.berat || '-') + ' kg / ' + (calon.wingspan || '-') + ' cm</strong></div>' +
+            '</div>' +
+            '<div class="flex-col-sm">' +
+              '<div class="kv-row text-body-small"><span class="text-muted">Kecepatan Lari</span><strong>' + (calon.kecepatanLari ? utils.formatAngka(calon.kecepatanLari, 1) + ' detik' : '-') + '</strong></div>' +
+              '<div class="kv-row text-body-small"><span class="text-muted">Tinggi Loncatan Maksimal</span><strong>' + (calon.loncatanMaks ? calon.loncatanMaks + ' cm' : '-') + '</strong></div>' +
+            '</div>' +
+          '</div>'
+      }) +
+
+      ui.Card({
+        content:
+          '<div class="flex-between">' +
+            '<div class="flex-row-wrap">' +
+              '<h2 class="card-title text-h4">Statistik Umum &amp; Pertandingan</h2>' +
+              ui.Chip({ label: cek.statOk ? stat.jumlahLaga + ' laga' : 'Belum ada pertandingan', variant: cek.statOk ? 'accent' : 'error' }) +
+            '</div>' +
+            ui.Button({ label: 'Perbaiki', variant: 'secondary', size: 'S', attrs: { 'data-perbaiki': 'statistik' } }) +
           '</div>' +
-        '</div>' +
-      '</div>' +
+          (cek.statOk
+            ? '<div class="flex-grid-6">' +
+                '<div class="stat-card highlight"><div class="text-caption-semibold text-muted">PPG</div><div class="text-h3 text-accent tabular-nums">' + utils.formatAngka(stat.ppg, 1) + '</div></div>' +
+                '<div class="stat-card"><div class="text-caption-semibold text-muted">RPG</div><div class="text-h3 tabular-nums">' + utils.formatAngka(stat.rpg, 1) + '</div></div>' +
+                '<div class="stat-card"><div class="text-caption-semibold text-muted">APG</div><div class="text-h3 tabular-nums">' + utils.formatAngka(stat.apg, 1) + '</div></div>' +
+                '<div class="stat-card"><div class="text-caption-semibold text-muted">FG%</div><div class="text-h3 tabular-nums">' + utils.formatPersen(stat.fg, stat.fga, 1) + '</div></div>' +
+                '<div class="stat-card"><div class="text-caption-semibold text-muted">3P%</div><div class="text-h3 tabular-nums">' + utils.formatPersen(stat.p3, stat.p3a, 1) + '</div></div>' +
+                '<div class="stat-card"><div class="text-caption-semibold text-muted">FT%</div><div class="text-h3 tabular-nums">' + utils.formatPersen(stat.ft, stat.fta, 1) + '</div></div>' +
+              '</div>'
+            : '<div class="text-body-small text-muted">Belum ada statistik pertandingan yang dicatat.</div>')
+      }) +
 
-      // Bagian 2: Statistik
-      '<div class="card" style="margin-bottom:16px">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">' +
-          '<h2 class="card-title" style="margin:0">Statistik Umum &amp; Pertandingan ' + (cek.statOk ? '<span class="badge badge-success">' + stat.jumlahLaga + ' laga</span>' : '<span class="badge badge-danger">Belum ada pertandingan</span>') + '</h2>' +
-          '<button type="button" class="btn btn-secondary btn-sm" data-perbaiki="statistik">Perbaiki</button>' +
-        '</div>' +
-        (cek.statOk
-          ? '<div class="stat-grid-6">' +
-              '<div class="stat-card highlight"><div class="stat-label">PPG</div><div class="stat-value accent">' + utils.formatAngka(stat.ppg, 1) + '</div></div>' +
-              '<div class="stat-card"><div class="stat-label">RPG</div><div class="stat-value">' + utils.formatAngka(stat.rpg, 1) + '</div></div>' +
-              '<div class="stat-card"><div class="stat-label">APG</div><div class="stat-value">' + utils.formatAngka(stat.apg, 1) + '</div></div>' +
-              '<div class="stat-card"><div class="stat-label">FG%</div><div class="stat-value">' + utils.formatPersen(stat.fg, stat.fga, 1) + '</div></div>' +
-              '<div class="stat-card"><div class="stat-label">3P%</div><div class="stat-value">' + utils.formatPersen(stat.p3, stat.p3a, 1) + '</div></div>' +
-              '<div class="stat-card"><div class="stat-label">FT%</div><div class="stat-value">' + utils.formatPersen(stat.ft, stat.fta, 1) + '</div></div>' +
-            '</div>'
-          : '<div class="helper-text">Belum ada statistik pertandingan yang dicatat.</div>') +
-      '</div>' +
+      ui.Card({
+        content:
+          '<div class="flex-between">' +
+            '<div class="flex-row-wrap">' +
+              '<h2 class="card-title text-h4">Foto atau Video</h2>' +
+              ui.Chip({ label: cek.mediaOk ? calon.media.length + ' file' : 'Belum diisi', variant: cek.mediaOk ? 'accent' : 'error' }) +
+            '</div>' +
+            ui.Button({ label: 'Perbaiki', variant: 'secondary', size: 'S', attrs: { 'data-perbaiki': 'media' } }) +
+          '</div>' +
+          (cek.mediaOk
+            ? '<div class="flex-row-wrap">' + calon.media.map(function (m) {
+                return ui.Chip({ label: m.jenis + ': ' + m.nama, variant: 'default' });
+              }).join('') + '</div>'
+            : '<div class="text-body-small text-muted">Belum ada foto atau video yang diunggah.</div>')
+      }) +
 
-      // Bagian 3: Foto & Video
-      '<div class="card" style="margin-bottom:20px">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">' +
-          '<h2 class="card-title" style="margin:0">Foto atau Video ' + (cek.mediaOk ? '<span class="badge badge-success">' + calon.media.length + ' file</span>' : '<span class="badge badge-danger">Belum diisi</span>') + '</h2>' +
-          '<button type="button" class="btn btn-secondary btn-sm" data-perbaiki="media">Perbaiki</button>' +
-        '</div>' +
-        (cek.mediaOk
-          ? '<div style="display:flex;gap:8px;flex-wrap:wrap">' + calon.media.map(function (m) {
-              return '<span class="badge badge-neutral">' + m.jenis + ': ' + m.nama + '</span>';
-            }).join('') + '</div>'
-          : '<div class="helper-text">Belum ada foto atau video yang diunggah.</div>') +
-      '</div>' +
-
-      '<div style="display:flex;justify-content:flex-end;gap:12px">' +
-        '<button type="button" class="btn btn-secondary" id="sc01-periksa-batal">Kembali</button>' +
-        '<button type="button" class="btn btn-primary btn-lg" id="sc01-kirim" ' + (cek.semuaOk ? '' : 'disabled') + ' data-track="SC01 Kirim Laporan">Kirim Laporan</button>' +
+      '<div class="flex-end">' +
+        ui.Button({ label: 'Kembali', variant: 'secondary', size: 'M', id: 'sc01-periksa-batal' }) +
+        ui.Button({ label: 'Kirim Laporan', variant: 'primary', size: 'L', id: 'sc01-kirim', disabled: !cek.semuaOk, track: 'SC01 Kirim Laporan' }) +
       '</div>';
 
     document.getElementById('sc01-kembali-lap').addEventListener('click', function () {
@@ -600,24 +642,27 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     });
     document.getElementById('sc01-kirim').addEventListener('click', function () {
       calon.statusLaporan = 'terkirim';
+      ui.Toast.show('Laporan untuk ' + calon.nama + ' berhasil dikirim.');
       window.Spiritz.navigate('sc01-terkirim', { calonId: calon.id });
     });
   }
 
-  // SC01 — Laporan Terkirim (Skeleton Board 155)
+  // SC01 — Laporan Terkirim
   function renderTerkirim(container) {
+    var ui = window.Spiritz.ui;
     var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
-    container.innerHTML =
-      '<div class="card empty-state" style="max-width:620px;margin:32px auto;border-style:solid">' +
-        '<div style="width:64px;height:64px;border-radius:50%;background:var(--success-bg);color:var(--success);font-size:28px;font-weight:700;display:flex;align-items:center;justify-content:center;margin:0 auto 16px">✓</div>' +
-        '<h3>Laporan berhasil dikirim</h3>' +
-        '<p>Laporan pemantauan untuk <strong>' + calon.nama + '</strong> (' + calon.timTerakhir + ') sudah terkirim ke pelatih dan siap dibandingkan atau diberi rekomendasi.</p>' +
-        '<div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap">' +
-          '<button type="button" class="btn btn-primary" id="sc01-ke-sc03">Bandingkan Calon Pemain</button>' +
-          '<button type="button" class="btn btn-soft" id="sc01-ke-sc04">Beri Rekomendasi</button>' +
-          '<button type="button" class="btn btn-secondary" id="sc01-ke-sc02">Kembali ke Daftar Tugas</button>' +
-        '</div>' +
-      '</div>';
+    container.innerHTML = ui.Card({
+      className: 'empty-state success-card',
+      content:
+        '<div class="success-icon text-h2">✓</div>' +
+        '<h3 class="text-h4">Laporan berhasil dikirim</h3>' +
+        '<p class="text-body-small text-muted">Laporan pemantauan untuk <strong>' + calon.nama + '</strong> (' + calon.timTerakhir + ') sudah terkirim ke pelatih dan siap dibandingkan atau diberi rekomendasi.</p>' +
+        '<div class="flex-center">' +
+          ui.Button({ label: 'Bandingkan Calon Pemain', variant: 'primary', size: 'M', id: 'sc01-ke-sc03' }) +
+          ui.Button({ label: 'Beri Rekomendasi', variant: 'secondary', size: 'M', id: 'sc01-ke-sc04' }) +
+          ui.Button({ label: 'Kembali ke Daftar Tugas', variant: 'secondary', size: 'M', id: 'sc01-ke-sc02' }) +
+        '</div>'
+    });
 
     document.getElementById('sc01-ke-sc03').addEventListener('click', function () {
       window.Spiritz.navigate('sc03-pilih-tim', { calonId: calon.id });

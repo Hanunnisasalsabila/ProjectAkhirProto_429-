@@ -1,57 +1,12 @@
 /* =========================================================
-   APLIKASI UTAMA & NAVIGASI SIDEBAR — TIM BASKET SPIRITZ
-   Mengatur peran (Pelatih, Staff Data, Scout), menu sidebar, dan routing.
+   APLIKASI UTAMA & NAVIGASI — TIM BASKET SPIRITZ
+   Mengatur peran (Pelatih, Staff Data, Scout), riwayat browser
+   (hash routing agar tombol Back berfungsi), localStorage, dan /reset.
    ========================================================= */
 
 window.Spiritz = window.Spiritz || {};
 
 (function () {
-  // Menu per peran mengikuti board Skeleton terbaru
-  var PERAN_CONFIG = {
-    pelatih: {
-      nama: 'Pelatih',
-      pengguna: 'Coach Hendra Wijaya',
-      defaultRoute: 'pl01-daftar',
-      menu: [
-        { id: 'pl01-daftar', label: 'Pemain', grup: ['pl01-daftar', 'pl01-profil', 'pl02', 'pl03', 'pl04-pilih', 'pl04-hasil'], ikon: 'users' },
-        { id: 'pl05-daftar', label: 'Laporan Scout', grup: ['pl05-daftar', 'pl05-detail', 'pl06-pilih', 'pl06-hasil'], ikon: 'doc' },
-        { id: 'pl07-daftar', label: 'Calon Pemain', grup: ['pl07-daftar', 'pl07-tambah', 'pl07-scout', 'pl07-sukses'], ikon: 'user-plus' }
-      ]
-    },
-    staff: {
-      nama: 'Staff Data',
-      pengguna: 'Rizal Hakim',
-      defaultRoute: 'st01-daftar',
-      menu: [
-        { id: 'st01-daftar', label: 'Pencatatan Pertandingan', grup: ['st01-daftar', 'st01-hasil', 'st01-wizard', 'st01-live', 'st01-selesai'], ikon: 'clipboard' }
-      ]
-    },
-    scout: {
-      nama: 'Scout',
-      pengguna: 'Nadia Safitri',
-      defaultRoute: 'sc02-daftar',
-      menu: [
-        { id: 'sc02-daftar', label: 'Daftar Tugas Pantauan', grup: ['sc02-daftar', 'sc02-profil', 'sc01-laporan', 'sc01-periksa', 'sc01-terkirim'], ikon: 'list' },
-        { id: 'sc03-pilih-calon', label: 'Bandingkan Calon Pemain', grup: ['sc03-pilih-calon', 'sc03-pilih-tim', 'sc03-hasil'], ikon: 'compare' },
-        { id: 'sc04-pilih-calon', label: 'Rekomendasi', grup: ['sc04-pilih-calon', 'sc04-form', 'sc04-periksa', 'sc04-terkirim'], ikon: 'star' }
-      ]
-    }
-  };
-
-  // Ikon SVG sederhana untuk menu sidebar
-  function ambilIkon(nama) {
-    var map = {
-      users: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-      doc: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>',
-      'user-plus': '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>',
-      clipboard: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 14l2 2 4-4"/></svg>',
-      list: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
-      compare: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="18" rx="1"/><rect x="14" y="3" width="7" height="18" rx="1"/></svg>',
-      star: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
-    };
-    return map[nama] || '';
-  }
-
   var appState = {
     peran: 'pelatih',
     route: 'pl01-daftar',
@@ -59,84 +14,68 @@ window.Spiritz = window.Spiritz || {};
     dropdownBuka: false
   };
 
-  // Render sidebar sesuai peran aktif
+  function tebakPeranDariRoute(route) {
+    if (!route) return 'pelatih';
+    if (route.indexOf('st01') === 0) return 'staff';
+    if (route.indexOf('sc0') === 0) return 'scout';
+    return 'pelatih';
+  }
+
+  function buatHash(peran, route, params) {
+    var qs = '';
+    if (params && Object.keys(params).length > 0) {
+      var sp = new URLSearchParams();
+      Object.keys(params).forEach(function (k) {
+        if (params[k] !== undefined && params[k] !== null && params[k] !== '') {
+          sp.set(k, String(params[k]));
+        }
+      });
+      var s = sp.toString();
+      if (s) qs = '?' + s;
+    }
+    return '#' + peran + '/' + route + qs;
+  }
+
+  function bacaHash() {
+    var raw = (window.location.hash || '').replace(/^#\/?/, '');
+    if (!raw) return null;
+    if (raw === 'reset' || raw.indexOf('reset?') === 0) {
+      return { reset: true };
+    }
+    var bagian = raw.split('?');
+    var jalur = bagian[0].split('/').filter(Boolean);
+    var params = {};
+    if (bagian[1]) {
+      new URLSearchParams(bagian[1]).forEach(function (v, k) {
+        params[k] = v === 'true' ? true : (v === 'false' ? false : v);
+      });
+    }
+    if (jalur.length >= 2) {
+      return { peran: jalur[0], route: jalur[1], params: params };
+    }
+    if (jalur.length === 1) {
+      return { peran: tebakPeranDariRoute(jalur[0]), route: jalur[0], params: params };
+    }
+    return null;
+  }
+
   function renderSidebar() {
+    var ui = window.Spiritz.ui;
     var sidebar = document.getElementById('sidebar');
-    var cfg = PERAN_CONFIG[appState.peran];
-
-    var opsiPeranHtml = Object.keys(PERAN_CONFIG).map(function (key) {
-      var p = PERAN_CONFIG[key];
-      var aktif = key === appState.peran;
-      return (
-        '<button type="button" class="role-option ' + (aktif ? 'active' : '') + '" data-role="' + key + '" data-track="Ganti Peran ' + p.nama + '">' +
-          '<span>' + p.nama + '</span>' +
-          (aktif ? '<span>✓</span>' : '') +
-        '</button>'
-      );
-    }).join('');
-
-    var menuHtml = cfg.menu.map(function (m) {
-      var aktif = m.grup.indexOf(appState.route) !== -1;
-      return (
-        '<button type="button" class="nav-item ' + (aktif ? 'active' : '') + '" data-nav="' + m.id + '" data-track="Menu ' + m.label + '">' +
-          '<span class="nav-icon">' + ambilIkon(m.ikon) + '</span>' +
-          '<span>' + m.label + '</span>' +
-        '</button>'
-      );
-    }).join('');
-
-    sidebar.innerHTML =
-      '<div class="sidebar-brand">' +
-        '<div class="brand-mark">S</div>' +
-        '<div>' +
-          '<div class="brand-title">Tim Basket Spiritz</div>' +
-          '<div class="brand-subtitle">Sistem Informasi</div>' +
-        '</div>' +
-      '</div>' +
-
-      '<div>' +
-        '<div class="sidebar-section-label">Peran Saat Ini</div>' +
-        '<div class="role-switcher">' +
-          '<button type="button" class="role-trigger" id="role-trigger" data-track="Buka Pengganti Peran">' +
-            '<span class="role-trigger-left"><span class="role-dot"></span><span>' + cfg.nama + '</span></span>' +
-            '<span>' + (appState.dropdownBuka ? '▲' : '▼') + '</span>' +
-          '</button>' +
-          '<div class="role-dropdown ' + (appState.dropdownBuka ? 'open' : '') + '" id="role-dropdown">' +
-            opsiPeranHtml +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-
-      '<div>' +
-        '<div class="sidebar-section-label">Menu</div>' +
-        '<nav class="nav-list">' + menuHtml + '</nav>' +
-      '</div>' +
-
-      '<div class="sidebar-footer">' +
-        '<strong>' + cfg.pengguna + '</strong>' +
-        '<span>' + cfg.nama + ' · Tema Pro Court</span>' +
-      '</div>';
-
-    document.getElementById('role-trigger').addEventListener('click', function (e) {
-      e.stopPropagation();
-      appState.dropdownBuka = !appState.dropdownBuka;
-      renderSidebar();
-    });
-
-    sidebar.querySelectorAll('[data-role]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        var peranBaru = btn.getAttribute('data-role');
+    ui.Sidebar.render(sidebar, appState, {
+      onToggleDropdown: function () {
+        appState.dropdownBuka = !appState.dropdownBuka;
+        renderSidebar();
+      },
+      onSelectRole: function (peranBaru) {
         appState.peran = peranBaru;
         appState.dropdownBuka = false;
-        navigate(PERAN_CONFIG[peranBaru].defaultRoute);
-      });
-    });
-
-    sidebar.querySelectorAll('[data-nav]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+        navigate(ui.Sidebar.PERAN_CONFIG[peranBaru].defaultRoute);
+      },
+      onNavigate: function (routeId) {
         appState.dropdownBuka = false;
-        navigate(btn.getAttribute('data-nav'));
-      });
+        navigate(routeId);
+      }
     });
   }
 
@@ -148,16 +87,34 @@ window.Spiritz = window.Spiritz || {};
     }
   });
 
-  // Tampilan sementara untuk halaman yang akan dibangun pada langkah berikutnya
+  // Halaman khusus /reset atau #reset untuk mengembalikan data contoh
+  function jalankanResetData() {
+    var ui = window.Spiritz.ui;
+    if (window.Spiritz.storage) {
+      window.Spiritz.storage.reset();
+    }
+    var cfg = ui.Sidebar.PERAN_CONFIG.pelatih;
+    appState.peran = 'pelatih';
+    if (window.history && window.history.replaceState) {
+      var basePath = window.location.pathname.replace(/\/reset\/?$/, '/');
+      window.history.replaceState(null, '', basePath + '#pelatih/' + cfg.defaultRoute);
+    }
+    navigate(cfg.defaultRoute, {}, { replace: true });
+    ui.Toast.show('Data contoh berhasil dikembalikan ke kondisi awal.');
+  }
+
+  // Tampilan sementara untuk route yang belum terdaftar
   function renderBelumDibangun(container, kode) {
-    container.innerHTML =
-      '<div class="card empty-state">' +
-        '<h3>Halaman ' + kode.toUpperCase() + ' siap dikerjakan di langkah berikutnya</h3>' +
-        '<p>Halaman ini sudah masuk rencana pengerjaan bertahap dan akan dibangun segera setelah tahap sebelumnya selesai.</p>' +
-        '<button type="button" class="btn btn-primary" id="btn-kembali-awal">Kembali ke Halaman Utama Peran</button>' +
-      '</div>';
+    var ui = window.Spiritz.ui;
+    container.innerHTML = ui.Card({
+      className: 'empty-state',
+      content:
+        '<h3 class="text-h4">Halaman ' + kode.toUpperCase() + ' siap dikerjakan di langkah berikutnya</h3>' +
+        '<p class="text-body-small text-muted">Halaman ini sudah masuk rencana pengerjaan bertahap dan akan dibangun segera setelah tahap sebelumnya selesai.</p>' +
+        ui.Button({ label: 'Kembali ke Halaman Utama Peran', variant: 'primary', size: 'M', id: 'btn-kembali-awal', testId: 'btn-kembali-awal' })
+    });
     document.getElementById('btn-kembali-awal').addEventListener('click', function () {
-      navigate(PERAN_CONFIG[appState.peran].defaultRoute);
+      navigate(ui.Sidebar.PERAN_CONFIG[appState.peran].defaultRoute);
     });
   }
 
@@ -203,44 +160,100 @@ window.Spiritz = window.Spiritz || {};
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
-  // Navigasi antar halaman
-  function navigate(route, params) {
+  var sedangSinkronHash = false;
+
+  // Navigasi antar halaman + simpan riwayat browser & localStorage
+  function navigate(route, params, opts) {
+    if (route === 'reset') {
+      jalankanResetData();
+      return;
+    }
+    var ui = window.Spiritz.ui;
+    var peranTebak = tebakPeranDariRoute(route);
+    if (ui && ui.Sidebar && ui.Sidebar.PERAN_CONFIG[peranTebak]) {
+      appState.peran = peranTebak;
+    }
     appState.route = route;
     appState.params = params || {};
+
+    if (window.Spiritz.storage) {
+      window.Spiritz.storage.save();
+    }
+
+    var targetHash = buatHash(appState.peran, appState.route, appState.params);
+    if (window.location.hash !== targetHash) {
+      sedangSinkronHash = true;
+      if (opts && opts.replace && window.history && window.history.replaceState) {
+        window.history.replaceState(null, '', targetHash);
+      } else if (window.history && window.history.pushState) {
+        window.history.pushState(null, '', targetHash);
+      } else {
+        window.location.hash = targetHash;
+      }
+      sedangSinkronHash = false;
+    }
+
     renderSidebar();
     renderHalaman();
   }
 
-  // Helper modal sederhana yang bisa dipakai semua halaman
-  function bukaModal(kontenHtml, onPasang) {
-    var root = document.getElementById('modal-root');
-    root.innerHTML =
-      '<div class="modal-backdrop" id="modal-backdrop">' +
-        '<div class="modal-box" role="dialog" aria-modal="true">' + kontenHtml + '</div>' +
-      '</div>';
-
-    document.getElementById('modal-backdrop').addEventListener('click', function (e) {
-      if (e.target.id === 'modal-backdrop') tutupModal();
-    });
-
-    if (typeof onPasang === 'function') {
-      onPasang(root.querySelector('.modal-box'), tutupModal);
+  // Tangani tombol browser Back / Forward
+  function onRiwayatBerubah() {
+    if (sedangSinkronHash) return;
+    var parsed = bacaHash();
+    if (!parsed) return;
+    if (parsed.reset) {
+      jalankanResetData();
+      return;
     }
+    var ui = window.Spiritz.ui;
+    if (ui && ui.Sidebar && ui.Sidebar.PERAN_CONFIG[parsed.peran]) {
+      appState.peran = parsed.peran;
+    } else {
+      appState.peran = tebakPeranDariRoute(parsed.route);
+    }
+    appState.route = parsed.route;
+    appState.params = parsed.params || {};
+    appState.dropdownBuka = false;
+    if (window.Spiritz.ui && window.Spiritz.ui.Modal) {
+      window.Spiritz.ui.Modal.close();
+    }
+    renderSidebar();
+    renderHalaman();
   }
 
-  function tutupModal() {
-    var root = document.getElementById('modal-root');
-    if (root) root.innerHTML = '';
-  }
+  window.addEventListener('hashchange', onRiwayatBerubah);
+  window.addEventListener('popstate', onRiwayatBerubah);
+  window.addEventListener('beforeunload', function () {
+    if (window.Spiritz.storage) window.Spiritz.storage.save();
+  });
 
   window.Spiritz.navigate = navigate;
-  window.Spiritz.bukaModal = bukaModal;
-  window.Spiritz.tutupModal = tutupModal;
+  window.Spiritz.resetData = jalankanResetData;
+  window.Spiritz.bukaModal = function (kontenHtml, onPasang) {
+    window.Spiritz.ui.Modal.open(kontenHtml, onPasang);
+  };
+  window.Spiritz.tutupModal = function () {
+    window.Spiritz.ui.Modal.close();
+  };
 
   // Inisialisasi aplikasi saat halaman siap
   document.addEventListener('DOMContentLoaded', function () {
-    renderSidebar();
-    renderHalaman();
+    var searchParams = new URLSearchParams(window.location.search);
+    var parsed = bacaHash();
+
+    if (searchParams.get('reset') === '1' || window.location.pathname.endsWith('/reset') || (parsed && parsed.reset)) {
+      jalankanResetData();
+    } else if (parsed) {
+      appState.peran = parsed.peran;
+      appState.route = parsed.route;
+      appState.params = parsed.params || {};
+      renderSidebar();
+      renderHalaman();
+    } else {
+      navigate(appState.route, appState.params, { replace: true });
+    }
+
     if (window.Spiritz.tester) {
       window.Spiritz.tester.init();
     }

@@ -4,28 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tim Basket Spiritz — Sistem Informasi</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/tokens.css" />
   <link rel="stylesheet" href="style.css" />
+  <!-- Slot Script Microsoft Clarity (akan diisi Project ID saat diberikan) -->
 </head>
 <body>
   <div class="app-shell">
-    <!-- Sidebar kiri (30% Secondary - Dark Slate) -->
+    <!-- Sidebar kiri (240px tetap - Neutral 950) -->
     <aside class="sidebar" id="sidebar"></aside>
 
-    <!-- Area konten utama (60% Dominant) -->
+    <!-- Area konten utama -->
     <main class="main-content" id="main-content"></main>
   </div>
 
   <!-- Slot modal global -->
   <div id="modal-root"></div>
 
+  <!-- Slot toast global -->
+  <div id="toast-root" class="toast-root"></div>
+
   <!-- Slot panel pencatat testing (aktif hanya saat ?tester=1) -->
   <div id="tester-root"></div>
 
   <!-- Data palsu dan fungsi hitung statistik -->
   <script src="data.js"></script>
+  <!-- Komponen UI bersama -->
+  <script src="components/ui.js"></script>
   <!-- Pencatat testing (?tester=1) -->
   <script src="tester.js"></script>
   <!-- Modul Halaman Pelatih -->
