@@ -178,7 +178,7 @@ select:focus-visible,
   flex-direction: row;
   gap: 0;
   width: 100%;
-  min-height: 1080px;
+  min-height: 100vh;
 }
 
 /* =========================================================
@@ -193,7 +193,11 @@ select:focus-visible,
   display: flex;
   flex-direction: column;
   gap: var(--spacing-6);
-  align-self: stretch;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  align-self: flex-start;
+  overflow-y: auto;
 }
 
 .sidebar-brand {
@@ -888,13 +892,14 @@ select:focus-visible,
 }
 
 .input-unit-suffix {
-  padding: 0 var(--spacing-3);
+  padding: 0 var(--spacing-4) 0 var(--spacing-2);
   height: 100%;
   display: flex;
   align-items: center;
-  background: var(--warna-white-200);
-  color: var(--warna-white-900);
-  border-left: 1px solid var(--warna-white-400);
+  background: transparent;
+  color: var(--warna-white-800);
+  flex-shrink: 0;
+  user-select: none;
 }
 
 .error-text {
@@ -3877,9 +3882,9 @@ select:focus-visible,
   height: var(--spacing-8);
   padding: 0 var(--spacing-3);
   border-radius: var(--radius-sm);
-  border: 1px solid var(--warna-white-600);
-  background: var(--warna-white-50);
-  color: var(--warna-tambahan-neutral-950);
+  border: 1px solid var(--warna-tambahan-red-200);
+  background: var(--warna-tambahan-red-50);
+  color: var(--warna-tambahan-red-600);
 }
 
 .sc01-draf-pill {
@@ -3887,10 +3892,19 @@ select:focus-visible,
   align-items: center;
   height: var(--spacing-6);
   padding: 0 var(--spacing-3);
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--warna-white-400);
+  background: var(--warna-white-300);
+  color: var(--warna-tambahan-neutral-950);
+}
+
+.sc01-tab-dot {
+  width: var(--spacing-2);
+  height: var(--spacing-2);
   border-radius: var(--radius-full);
-  border: 1px solid var(--warna-orange-200);
-  background: var(--warna-orange-50);
-  color: var(--warna-orange-800);
+  background: var(--warna-tambahan-red-600);
+  display: inline-block;
+  flex-shrink: 0;
 }
 
 .sc01-underline-tabs {
@@ -3951,12 +3965,12 @@ select:focus-visible,
 }
 
 .sc01-id-card {
-  flex: 1.15 1 480px;
+  flex: 1 1 440px;
   min-width: 0;
 }
 
 .sc01-right-stack {
-  flex: 1 1 380px;
+  flex: 1 1 420px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -3967,12 +3981,12 @@ select:focus-visible,
   display: flex;
   flex-direction: row;
   align-items: flex-start;
-  gap: var(--spacing-5);
+  gap: var(--spacing-6);
   flex-wrap: wrap;
 }
 
 .sc01-foto-col {
-  flex: 0 0 calc(var(--spacing-16) * 2);
+  flex: 0 0 calc(var(--spacing-16) * 2 + var(--spacing-4));
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -3980,8 +3994,8 @@ select:focus-visible,
 }
 
 .sc01-foto-circle {
-  width: calc(var(--spacing-16) * 2);
-  height: calc(var(--spacing-16) * 2);
+  width: calc(var(--spacing-16) * 2 + var(--spacing-4));
+  height: calc(var(--spacing-16) * 2 + var(--spacing-4));
   border-radius: var(--radius-full);
   border: 1px dashed var(--warna-white-600);
   background: var(--warna-white-200);
@@ -3989,6 +4003,10 @@ select:focus-visible,
   align-items: center;
   justify-content: center;
   overflow: hidden;
+}
+
+.sc01-foto-circle.is-error {
+  border: 2px dashed var(--warna-tambahan-red-600);
 }
 
 .sc01-foto-img {
@@ -4075,11 +4093,24 @@ select:focus-visible,
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-1);
-  color: var(--warna-tambahan-neutral-950);
+  color: var(--warna-tambahan-red-600);
 }
 
-.sc01-warn-tri {
-  color: var(--warna-orange-600);
+.sc01-err-bang {
+  width: var(--spacing-4);
+  height: var(--spacing-4);
+  border-radius: var(--radius-full);
+  background: var(--warna-tambahan-red-600);
+  color: var(--warna-white-50);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.sc01-empty-dashed.is-error {
+  border: 2px dashed var(--warna-tambahan-red-600);
 }
 
 .sc01-seg-wrap {
@@ -4241,7 +4272,7 @@ select:focus-visible,
 }
 
 .sc01-review-incomplete {
-  border: 1px solid var(--warna-orange-700);
+  border: 1px solid var(--warna-tambahan-red-600);
 }
 
 .sc01-review-row {
@@ -4528,6 +4559,81 @@ select:focus-visible,
 }
 
 /* =========================================================
+   RESPONSIF LAYAR LAPTOP (SATU LAYAR TANPA SCROLL VERTIKAL)
+   ========================================================= */
+@media (max-height: 920px) {
+  .main-content {
+    padding: var(--spacing-5) var(--spacing-6);
+    gap: var(--spacing-4);
+  }
+  .card {
+    padding: var(--spacing-4);
+    gap: var(--spacing-3);
+  }
+  .flex-grid-3,
+  .flex-grid-4-cards {
+    gap: var(--spacing-3);
+  }
+  .flex-grid-3 > * {
+    flex: 0 0 calc((100% - (2 * var(--spacing-3))) / 3);
+  }
+  .flex-grid-4-cards > * {
+    flex: 0 0 calc((100% - (3 * var(--spacing-3))) / 4);
+  }
+  .player-card-banner {
+    height: calc(var(--spacing-16) + var(--spacing-12));
+  }
+  .flex-grid-3 .player-card-banner {
+    height: calc(var(--spacing-16) * 2);
+  }
+  .player-card-body {
+    padding: var(--spacing-3);
+    gap: var(--spacing-2);
+  }
+  .pl07-card-action {
+    padding-top: var(--spacing-1);
+  }
+}
+
+@media (max-height: 780px) {
+  .main-content {
+    padding: var(--spacing-3) var(--spacing-6);
+    gap: var(--spacing-3);
+  }
+  .card {
+    padding: var(--spacing-3) var(--spacing-4);
+    gap: var(--spacing-2);
+  }
+  .player-card-banner {
+    height: calc(var(--spacing-16) + var(--spacing-8));
+  }
+  .flex-grid-3 .player-card-banner {
+    height: calc(var(--spacing-16) + var(--spacing-12));
+  }
+  .player-card-banner .player-avatar-img {
+    object-position: center 12%;
+  }
+  .player-card-body {
+    padding: var(--spacing-2) var(--spacing-3);
+    gap: var(--spacing-1);
+  }
+  .pl07-card-meta {
+    gap: var(--spacing-0-5);
+  }
+  .pl07-card-action {
+    padding-top: var(--spacing-1);
+  }
+  .flex-grid-3 .player-card-body .btn-m,
+  .flex-grid-4-cards .player-card-body .btn-m,
+  .pagination-bar .btn-m {
+    height: var(--spacing-8);
+  }
+  .pagination-page-btn {
+    min-width: var(--spacing-8);
+  }
+}
+
+/* =========================================================
    RESPONSIF LAYAR MENENGAH & KECIL
    ========================================================= */
 @media (max-width: 1100px) {
@@ -4553,6 +4659,9 @@ select:focus-visible,
   .sidebar {
     width: 100%;
     flex: 0 0 auto;
+    position: static;
+    height: auto;
+    overflow-y: visible;
   }
   .main-content {
     padding: var(--spacing-4);

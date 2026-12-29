@@ -34,7 +34,9 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     modePerbaiki: '', // '' | 'profil' | 'statistik' | 'media'
     snapshotProfil: null,
     perbaikanDisimpan: false,
-    fieldDiperbarui: {}
+    fieldDiperbarui: {},
+    tampilkanBelumLengkap: false,
+    perluFokusKosong: false
   };
 
   var POSISI_LIST = ['Point Guard', 'Shooting Guard', 'Small Forward', 'Power Forward', 'Center'];
@@ -174,7 +176,9 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     state.waktuSimpan = jamSekarang();
     if (calon) calon.waktuSimpan = state.waktuSimpan;
     var el = document.getElementById('sc01-saved-time');
-    if (el) el.textContent = '✓ Tersimpan otomatis · ' + state.waktuSimpan;
+    if (el && el.classList.contains('text-success')) {
+      el.textContent = '✓ Tersimpan otomatis · ' + state.waktuSimpan;
+    }
   }
 
   function formatAngkaInput(val) {
@@ -207,39 +211,100 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     };
   }
 
-  function parseAngkaPositif(raw) {
+  var ATURAN_ANGKA_PROFIL = {
+    tinggi: {
+      nama: 'Tinggi badan',
+      desimal: false,
+      min: 120,
+      maks: 250,
+      rentangTeks: '120–250 cm',
+      pesanFormat: 'Tinggi badan harus berupa angka'
+    },
+    berat: {
+      nama: 'Berat badan',
+      desimal: false,
+      min: 30,
+      maks: 200,
+      rentangTeks: '30–200 kg',
+      pesanFormat: 'Berat badan harus berupa angka'
+    },
+    wingspan: {
+      nama: 'Wingspan',
+      desimal: false,
+      min: 120,
+      maks: 260,
+      rentangTeks: '120–260 cm',
+      pesanFormat: 'Wingspan harus berupa angka'
+    },
+    kecepatanLari: {
+      nama: 'Kecepatan lari',
+      desimal: true,
+      min: 2.0,
+      maks: 10.0,
+      rentangTeks: '2,0–10,0 detik',
+      pesanFormat: 'Kecepatan lari harus berupa angka, contoh 4,1'
+    },
+    loncatanMaks: {
+      nama: 'Tinggi loncatan maksimal',
+      desimal: false,
+      min: 10,
+      maks: 150,
+      rentangTeks: '10–150 cm',
+      pesanFormat: 'Tinggi loncatan maksimal harus berupa angka'
+    }
+  };
+
+  function cekFormatFieldAngka(key, raw) {
+    var aturan = ATURAN_ANGKA_PROFIL[key];
     var s = String(raw === undefined || raw === null ? '' : raw).trim();
-    if (!s) return { kosong: true, valid: true, angka: null };
-    var norm = s.replace(',', '.');
-    if (!/^\d+(\.\d+)?$/.test(norm)) {
-      return { kosong: false, valid: false, angka: null };
+    if (!s) return { kosong: true, valid: true, angka: null, pesan: '' };
+
+    var cocokFormat = aturan.desimal
+      ? /^\d+([.,]\d+)?$/.test(s)
+      : /^\d+$/.test(s);
+    if (!cocokFormat) {
+      return { kosong: false, valid: false, angka: null, pesan: aturan.pesanFormat };
     }
-    var n = Number(norm);
-    if (isNaN(n) || n <= 0) {
-      return { kosong: false, valid: false, angka: null };
+
+    var n = Number(s.replace(',', '.'));
+    if (isNaN(n)) {
+      return { kosong: false, valid: false, angka: null, pesan: aturan.pesanFormat };
     }
-    return { kosong: false, valid: true, angka: n };
+    if (n < aturan.min || n > aturan.maks) {
+      return {
+        kosong: false,
+        valid: false,
+        angka: null,
+        pesan: aturan.nama + ' di luar batas wajar (' + aturan.rentangTeks + ')'
+      };
+    }
+    return { kosong: false, valid: true, angka: n, pesan: '' };
   }
 
   function validasiFieldAngka(key, raw) {
-    var labelSalah = {
-      tinggi: 'Tinggi badan harus berupa angka',
-      berat: 'Berat badan harus berupa angka',
-      wingspan: 'Wingspan harus berupa angka',
-      kecepatanLari: 'Kecepatan Lari harus berupa angka',
-      loncatanMaks: 'Tinggi loncatan maksimal harus berupa angka'
-    };
-    var hasil = parseAngkaPositif(raw);
+    var hasil = cekFormatFieldAngka(key, raw);
     if (!hasil.valid) {
-      state.profilErrors[key] = labelSalah[key];
-      return { ok: false, angka: null };
+      state.profilErrors[key] = hasil.pesan;
+      return { ok: false, kosong: false, angka: null, pesan: hasil.pesan };
     }
     delete state.profilErrors[key];
-    return { ok: true, angka: hasil.angka };
+    return { ok: true, kosong: hasil.kosong, angka: hasil.angka, pesan: '' };
   }
 
   function hitungJumlahErrorProfil() {
     return Object.keys(state.profilErrors || {}).length;
+  }
+
+  function hitungDaftarKosongProfil(calon, dp, pe) {
+    var list = [];
+    if (!(calon.foto && calon.foto.trim())) list.push('foto');
+    if (!calon.posisi) list.push('posisi');
+    if (!calon.jenisKelamin) list.push('jenisKelamin');
+    ['tinggi', 'berat', 'wingspan', 'kecepatanLari', 'loncatanMaks'].forEach(function (k) {
+      var raw = dp ? String(dp[k] || '').trim() : '';
+      if (!pe[k] && !raw) list.push(k);
+    });
+    return list;
   }
 
   function mulaiCatatBaru() {
@@ -289,14 +354,19 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     }
   }
 
-  function renderIkonTabCek(lengkap, aktif) {
-    if (!lengkap) return '';
-    return '<span class="sc01-tab-check text-overline' + (aktif ? ' is-active-done' : '') + '" aria-hidden="true">✓</span>';
+  function renderIkonTabCek(lengkap, aktif, tampilkanTitikMerah) {
+    if (lengkap) {
+      return '<span class="sc01-tab-check text-overline' + (aktif ? ' is-active-done' : '') + '" aria-hidden="true">✓</span>';
+    }
+    if (tampilkanTitikMerah) {
+      return '<span class="sc01-tab-dot" aria-hidden="true"></span>';
+    }
+    return '';
   }
 
   function renderPeringatanField(teks) {
     if (!teks) return '';
-    return '<div class="sc01-field-warn text-caption-semibold"><span class="sc01-warn-tri" aria-hidden="true">▲</span><span>' + teks + '</span></div>';
+    return '<div class="sc01-field-warn text-caption"><span class="sc01-err-bang text-overline" aria-hidden="true">!</span><span>' + teks + '</span></div>';
   }
 
   function renderBadgeDiperbarui(key) {
@@ -321,8 +391,14 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       state.snapshotProfil = null;
       state.perbaikanDisimpan = false;
       state.fieldDiperbarui = {};
+      state.tampilkanBelumLengkap = false;
+      state.perluFokusKosong = false;
     }
     if (params && params.tab) state.tab = params.tab;
+    if (params && (params.lengkapi === '1' || params.lengkapi === true)) {
+      state.tampilkanBelumLengkap = true;
+      state.perluFokusKosong = true;
+    }
     if (params && params.uploadError) {
       state.uploadError = {
         jenis: params.uploadError === 'ukuran' ? 'ukuran' : 'koneksi',
@@ -363,6 +439,13 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       var dp = state.draftProfil;
       var pe = state.profilErrors;
       var bintangHtml = sedangPerbaikiProfil ? '' : '<span class="req-star">*</span>';
+      var daftarKosongProfil = hitungDaftarKosongProfil(calon, dp, pe);
+      var jmlKosongProfil = daftarKosongProfil.length;
+      var modeKosong = state.tampilkanBelumLengkap && !sedangPerbaikiProfil;
+
+      var errFoto = pe.foto || (modeKosong && daftarKosongProfil.indexOf('foto') !== -1 ? 'Foto wajib diunggah' : '');
+      var errPosisi = pe.posisi || (modeKosong && daftarKosongProfil.indexOf('posisi') !== -1 ? 'Posisi belum dipilih' : '');
+      var errJk = pe.jenisKelamin || (modeKosong && daftarKosongProfil.indexOf('jenisKelamin') !== -1 ? 'Jenis Kelamin belum dipilih' : '');
 
       var fotoPreviewHtml = (calon.foto && calon.foto.trim())
         ? '<img class="sc01-foto-img" src="' + calon.foto.trim() + '" alt="' + calon.nama + '" />'
@@ -397,76 +480,89 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           }).join('') +
         '</div>';
 
-      function renderUnitField(id, label, unit, val, errMsg, testId) {
+      function renderUnitField(id, key, label, unit, val, testId) {
+        var pesanErr = pe[key] || (modeKosong && daftarKosongProfil.indexOf(key) !== -1 ? 'Wajib diisi' : '');
         return (
           '<div class="form-group">' +
-            '<label class="form-label text-caption-semibold" for="' + id + '">' + label + bintangHtml + '</label>' +
-            '<div class="input-unit-wrap' + (errMsg ? ' is-error' : '') + '">' +
-              '<input id="' + id + '" type="text" inputmode="decimal" class="text-body-small" value="' + String(val || '').replace(/"/g, '&quot;') + '" data-testid="' + testId + '" />' +
+            '<label class="form-label text-body-small-semibold" for="' + id + '">' + label + bintangHtml + '</label>' +
+            '<div class="input-unit' + (pesanErr ? ' is-error' : '') + '">' +
+              '<input id="' + id + '" type="text" inputmode="decimal" class="text-body" value="' + String(val || '').replace(/"/g, '&quot;') + '" data-testid="' + testId + '" />' +
               '<span class="input-unit-suffix text-body-small">' + unit + '</span>' +
             '</div>' +
-            renderPeringatanField(errMsg) +
+            renderPeringatanField(pesanErr) +
           '</div>'
         );
       }
 
+      var bannerSalahHtml = jmlErr > 0
+        ? ui.Banner({
+            variant: 'error',
+            message: jmlErr + ' isian salah dan belum tersimpan. Perbaiki supaya ikut tersimpan.'
+          })
+        : '';
+
+      var bannerKosongHtml = (modeKosong && jmlKosongProfil > 0)
+        ? ui.Banner({
+            variant: 'error',
+            message: jmlKosongProfil + ' isian wajib belum diisi di bagian ini.'
+          })
+        : '';
+
       kontenTab =
         (sedangPerbaikiProfil ? '<div class="text-body-small-semibold">Perbaiki Profil Calon Pemain</div>' : '') +
-        (jmlErr > 0
-          ? ui.Banner({
-              variant: 'notice',
-              message: '<strong>' + jmlErr + ' isian perlu diperbaiki sebelum profil disimpan.</strong>'
-            })
-          : '') +
+        bannerSalahHtml +
+        bannerKosongHtml +
 
         '<div class="sc01-profil-grid">' +
           ui.Card({
             className: 'sc01-id-card',
             content:
-              '<div class="text-body-small-semibold">Identitas Calon Pemain</div>' +
+              '<div class="text-body-semibold">Identitas Calon Pemain</div>' +
               '<div class="sc01-id-split">' +
                 '<div class="sc01-foto-col">' +
-                  '<div class="text-caption-semibold">Foto' + bintangHtml + '</div>' +
-                  '<div class="sc01-foto-circle">' + fotoPreviewHtml + '</div>' +
+                  '<div class="text-body-small-semibold">Foto' + bintangHtml + '</div>' +
+                  '<div class="sc01-foto-circle' + (errFoto ? ' is-error' : '') + '">' + fotoPreviewHtml + '</div>' +
                   ui.Button({
                     as: 'label',
                     variant: 'secondary',
                     size: 'M',
                     fullWidth: true,
+                    id: 'sc01-foto-btn',
                     testId: 'btn-unggah-foto',
                     track: 'SC01 Unggah Foto',
+                    attrs: { tabindex: '0' },
                     html: 'Unggah Foto<input id="sc01-foto-input" type="file" accept="image/*" hidden />'
                   }) +
-                  renderPeringatanField(pe.foto) +
+                  renderPeringatanField(errFoto) +
                 '</div>' +
 
                 '<div class="sc01-id-fields">' +
                   '<div class="form-group">' +
                     '<div class="sc01-label-row">' +
-                      '<span class="text-caption-semibold">Nama</span>' +
+                      '<span class="text-body-small-semibold">Nama</span>' +
                       '<span class="sc01-pill-pelatih text-caption">Diisi pelatih</span>' +
                     '</div>' +
-                    '<div class="sc01-readonly-box text-body-small">' + calon.nama + '</div>' +
+                    '<div class="sc01-readonly-box text-body">' + calon.nama + '</div>' +
                   '</div>' +
 
                   '<div class="form-group">' +
                     '<div class="sc01-label-row">' +
-                      '<span class="text-caption-semibold">Tim Terakhir</span>' +
+                      '<span class="text-body-small-semibold">Tim Terakhir</span>' +
                       '<span class="sc01-pill-pelatih text-caption">Diisi pelatih</span>' +
                     '</div>' +
-                    '<div class="sc01-readonly-box text-body-small">' + calon.timTerakhir + '</div>' +
+                    '<div class="sc01-readonly-box text-body">' + calon.timTerakhir + '</div>' +
                   '</div>' +
 
                   '<div class="form-group">' +
-                    '<div class="text-caption-semibold">Posisi' + bintangHtml + '</div>' +
+                    '<div class="text-body-small-semibold">Posisi' + bintangHtml + '</div>' +
                     posisiHtml +
-                    renderPeringatanField(pe.posisi) +
+                    renderPeringatanField(errPosisi) +
                   '</div>' +
 
                   '<div class="form-group">' +
-                    '<div class="text-caption-semibold">Jenis Kelamin' + bintangHtml + '</div>' +
+                    '<div class="text-body-small-semibold">Jenis Kelamin' + bintangHtml + '</div>' +
                     jkHtml +
-                    renderPeringatanField(pe.jenisKelamin) +
+                    renderPeringatanField(errJk) +
                   '</div>' +
                 '</div>' +
               '</div>'
@@ -475,16 +571,16 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           '<div class="sc01-right-stack">' +
             ui.Card({
               content:
-                '<div class="text-body-small-semibold">Data Fisik</div>' +
-                renderUnitField('sc01-tinggi', 'Tinggi Badan', 'cm', dp.tinggi, pe.tinggi, 'input-tinggi-badan') +
-                renderUnitField('sc01-berat', 'Berat Badan', 'kg', dp.berat, pe.berat, 'input-berat-badan') +
-                renderUnitField('sc01-wingspan', 'Wingspan', 'cm', dp.wingspan, pe.wingspan, 'input-wingspan')
+                '<div class="text-body-semibold">Data Fisik</div>' +
+                renderUnitField('sc01-tinggi', 'tinggi', 'Tinggi Badan', 'cm', dp.tinggi, 'input-tinggi-badan') +
+                renderUnitField('sc01-berat', 'berat', 'Berat Badan', 'kg', dp.berat, 'input-berat-badan') +
+                renderUnitField('sc01-wingspan', 'wingspan', 'Wingspan', 'cm', dp.wingspan, 'input-wingspan')
             }) +
             ui.Card({
               content:
-                '<div class="text-body-small-semibold">Kemampuan Atletik</div>' +
-                renderUnitField('sc01-lari', 'Kecepatan Lari', 'detik', dp.kecepatanLari, pe.kecepatanLari, 'input-kecepatan-lari') +
-                renderUnitField('sc01-loncat', 'Tinggi Loncatan Maksimal', 'cm', dp.loncatanMaks, pe.loncatanMaks, 'input-tinggi-loncatan')
+                '<div class="text-body-semibold">Kemampuan Atletik</div>' +
+                renderUnitField('sc01-lari', 'kecepatanLari', 'Kecepatan Lari', 'detik', dp.kecepatanLari, 'input-kecepatan-lari') +
+                renderUnitField('sc01-loncat', 'loncatanMaks', 'Tinggi Loncatan Maksimal', 'cm', dp.loncatanMaks, 'input-tinggi-loncatan')
             }) +
           '</div>' +
         '</div>' +
@@ -647,9 +743,20 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         var laga = calon.riwayatLaga || [];
         var noBerikut = laga.length + 1;
 
+        var bannerStatKosongHtml = (state.tampilkanBelumLengkap && laga.length === 0)
+          ? ui.Banner({
+              variant: 'error',
+              message: '1 isian wajib belum diisi di bagian ini.'
+            })
+          : '';
+        var pesanStatKosongHtml = (state.tampilkanBelumLengkap && laga.length === 0)
+          ? renderPeringatanField('Catat minimal satu pertandingan sebelum laporan dikirim.')
+          : '';
+
         if (state.subStat === 'per_laga') {
           if (laga.length === 0) {
             kontenTab =
+              bannerStatKosongHtml +
               subTabHtml +
               ui.Card({
                 content:
@@ -657,7 +764,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
                     '<span class="text-body-small-semibold">Statistik per Pertandingan</span>' +
                     '<span class="sc01-wajib-chip text-caption-semibold">Wajib diisi</span>' +
                   '</div>' +
-                  '<div class="sc01-empty-dashed">' +
+                  '<div class="sc01-empty-dashed' + (state.tampilkanBelumLengkap ? ' is-error' : '') + '">' +
                     '<div class="text-body-small-semibold">Belum ada pertandingan tercatat</div>' +
                     '<div class="text-caption text-muted">Catat minimal satu pertandingan. Statistik umum dihitung sistem dari pertandingan yang dicatat.</div>' +
                     ui.Button({
@@ -668,6 +775,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
                       testId: 'btn-catat-pertandingan',
                       track: 'SC01 Catat Pertandingan ke-1'
                     }) +
+                    pesanStatKosongHtml +
                   '</div>'
               });
           } else {
@@ -747,11 +855,12 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           // Sub-tab Statistik Umum (Layar 1 Tahap 2: 6 tile Statistik Utama + 3 tile Tembakan)
           var stat = utils.hitungStatUmum(calon.riwayatLaga);
           kontenTab =
+            bannerStatKosongHtml +
             subTabHtml +
             (stat.jumlahLaga === 0
               ? ui.Card({
                   content:
-                    '<div class="sc01-empty-dashed">' +
+                    '<div class="sc01-empty-dashed' + (state.tampilkanBelumLengkap ? ' is-error' : '') + '">' +
                       '<div class="text-body-small-semibold">Belum ada statistik umum</div>' +
                       '<div class="text-caption text-muted">Statistik umum dihitung otomatis setelah minimal satu pertandingan dicatat.</div>' +
                       ui.Button({
@@ -761,6 +870,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
                         id: 'sc01-catat-baru',
                         testId: 'btn-catat-pertandingan'
                       }) +
+                      pesanStatKosongHtml +
                     '</div>'
                 })
               : ui.Card({
@@ -840,25 +950,36 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             })
         });
       } else if (semuaMedia.length === 0) {
-        kontenTab = ui.Card({
-          content:
-            '<div class="sc01-card-title-row">' +
-              '<span class="text-body-small-semibold">Foto atau Video</span>' +
-              '<span class="sc01-wajib-chip text-caption-semibold">Wajib diisi</span>' +
-            '</div>' +
-            '<div class="sc01-empty-dashed">' +
-              '<div class="text-body-small-semibold">Unggah foto atau video</div>' +
-              '<div class="text-caption text-muted">Foto atau video calon pemain. Bisa memilih lebih dari satu file.</div>' +
-              ui.Button({
-                as: 'label',
-                variant: 'primary',
-                size: 'M',
-                testId: 'btn-pilih-media',
-                track: 'SC01 Pilih Foto atau Video',
-                html: 'Pilih Foto atau Video<input id="sc01-file-input" type="file" multiple accept="image/*,video/*" hidden />'
-              }) +
-            '</div>'
-        });
+        var bannerMediaKosongHtml = state.tampilkanBelumLengkap
+          ? ui.Banner({
+              variant: 'error',
+              message: '1 isian wajib belum diisi di bagian ini.'
+            })
+          : '';
+        kontenTab =
+          bannerMediaKosongHtml +
+          ui.Card({
+            content:
+              '<div class="sc01-card-title-row">' +
+                '<span class="text-body-small-semibold">Foto atau Video</span>' +
+                '<span class="sc01-wajib-chip text-caption-semibold">Wajib diisi</span>' +
+              '</div>' +
+              '<div class="sc01-empty-dashed' + (state.tampilkanBelumLengkap ? ' is-error' : '') + '">' +
+                '<div class="text-body-small-semibold">Unggah foto atau video</div>' +
+                '<div class="text-caption text-muted">Foto atau video calon pemain. Bisa memilih lebih dari satu file.</div>' +
+                ui.Button({
+                  as: 'label',
+                  variant: 'primary',
+                  size: 'M',
+                  id: 'sc01-pilih-media-btn',
+                  testId: 'btn-pilih-media',
+                  track: 'SC01 Pilih Foto atau Video',
+                  attrs: { tabindex: '0' },
+                  html: 'Pilih Foto atau Video<input id="sc01-file-input" type="file" multiple accept="image/*,video/*" hidden />'
+                }) +
+                (state.tampilkanBelumLengkap ? renderPeringatanField('Unggah minimal satu foto atau video sebelum laporan dikirim.') : '') +
+              '</div>'
+          });
       } else {
         var jmlFoto = semuaMedia.filter(function (m) { return m.jenis === 'Foto'; }).length;
         var jmlVideo = semuaMedia.filter(function (m) { return m.jenis === 'Video'; }).length;
@@ -934,11 +1055,20 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       }
     }
 
-    var saveStatusHtml = jmlErr > 0
-      ? '<span class="sc01-unsaved-pill text-caption-semibold"><span class="sc01-warn-tri" aria-hidden="true">▲</span> Belum tersimpan · ' + jmlErr + ' isian salah</span>'
-      : '<span class="text-caption-semibold text-success" id="sc01-saved-time">✓ Tersimpan otomatis · ' + (state.waktuSimpan || jamSekarang()) + '</span>';
+    var saveStatusHtml = '';
+    var drafLabel = 'Belum dimulai';
+    if (jmlErr > 0) {
+      saveStatusHtml = '<span class="sc01-unsaved-pill text-caption-semibold" id="sc01-saved-time"><span class="sc01-err-bang text-overline" aria-hidden="true">!</span><span>Belum tersimpan · ' + jmlErr + ' isian salah</span></span>';
+      drafLabel = 'Draf · belum dikirim';
+    } else if (!cek.adaIsian) {
+      saveStatusHtml = '<span class="text-caption-semibold text-muted" id="sc01-saved-time">Belum ada yang diisi</span>';
+      drafLabel = 'Belum dimulai';
+    } else {
+      saveStatusHtml = '<span class="text-caption-semibold text-success" id="sc01-saved-time">✓ Tersimpan otomatis · ' + (state.waktuSimpan || jamSekarang()) + '</span>';
+      drafLabel = 'Draf · belum dikirim';
+    }
 
-    var drafLabel = cek.adaIsian ? 'Draf · belum dikirim' : 'Draf · belum diisi';
+    var tampilTitikTab = state.tampilkanBelumLengkap && !sedangPerbaikiProfil;
 
     container.innerHTML =
       '<div class="pl03-top-block">' +
@@ -972,9 +1102,9 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       '</div>' +
 
       '<div class="sc01-underline-tabs" role="tablist">' +
-        '<button type="button" role="tab" aria-selected="' + (state.tab === 'profil' ? 'true' : 'false') + '" class="sc01-utab text-body-small-semibold' + (state.tab === 'profil' ? ' is-active' : '') + '" data-sc01-tab="profil" data-testid="tab-profil">Profil' + renderIkonTabCek(cek.profilOk, state.tab === 'profil' && sedangPerbaikiProfil) + '</button>' +
-        '<button type="button" role="tab" aria-selected="' + (state.tab === 'statistik' ? 'true' : 'false') + '" class="sc01-utab text-body-small-semibold' + (state.tab === 'statistik' ? ' is-active' : '') + '" data-sc01-tab="statistik" data-testid="tab-statistik">Statistik' + renderIkonTabCek(cek.statOk, false) + '</button>' +
-        '<button type="button" role="tab" aria-selected="' + (state.tab === 'media' ? 'true' : 'false') + '" class="sc01-utab text-body-small-semibold' + (state.tab === 'media' ? ' is-active' : '') + '" data-sc01-tab="media" data-testid="tab-media">Foto dan Video' + renderIkonTabCek(cek.mediaOk, false) + '</button>' +
+        '<button type="button" role="tab" aria-selected="' + (state.tab === 'profil' ? 'true' : 'false') + '" class="sc01-utab text-body-small-semibold' + (state.tab === 'profil' ? ' is-active' : '') + '" data-sc01-tab="profil" data-testid="tab-profil">Profil' + renderIkonTabCek(cek.profilOk, state.tab === 'profil' && sedangPerbaikiProfil, tampilTitikTab) + '</button>' +
+        '<button type="button" role="tab" aria-selected="' + (state.tab === 'statistik' ? 'true' : 'false') + '" class="sc01-utab text-body-small-semibold' + (state.tab === 'statistik' ? ' is-active' : '') + '" data-sc01-tab="statistik" data-testid="tab-statistik">Statistik' + renderIkonTabCek(cek.statOk, false, tampilTitikTab) + '</button>' +
+        '<button type="button" role="tab" aria-selected="' + (state.tab === 'media' ? 'true' : 'false') + '" class="sc01-utab text-body-small-semibold' + (state.tab === 'media' ? ' is-active' : '') + '" data-sc01-tab="media" data-testid="tab-media">Foto dan Video' + renderIkonTabCek(cek.mediaOk, false, tampilTitikTab) + '</button>' +
       '</div>' +
 
       kontenTab;
@@ -982,6 +1112,8 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     document.getElementById('sc01-kembali-daftar').addEventListener('click', function () {
       state.modePerbaiki = '';
       state.snapshotProfil = null;
+      state.tampilkanBelumLengkap = false;
+      state.perluFokusKosong = false;
       window.Spiritz.navigate('sc02-daftar');
     });
 
@@ -998,7 +1130,6 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         if (state.tab === 'statistik' && state.subStat === 'catat' && !state.catatLaga) {
           state.subStat = 'per_laga';
         }
-        perbaruiWaktuSimpan(calon);
         renderLaporan(container);
       });
     });
@@ -1025,7 +1156,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         b.addEventListener('click', function () {
           calon.posisi = b.getAttribute('data-sc01-pos');
           delete state.profilErrors.posisi;
-          if (!sedangPerbaikiProfil && hitungJumlahErrorProfil() === 0) simpanPerubahan(calon);
+          if (!sedangPerbaikiProfil) simpanPerubahan(calon);
           renderLaporan(container);
         });
       });
@@ -1034,7 +1165,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         b.addEventListener('click', function () {
           calon.jenisKelamin = b.getAttribute('data-sc01-jk');
           delete state.profilErrors.jenisKelamin;
-          if (!sedangPerbaikiProfil && hitungJumlahErrorProfil() === 0) simpanPerubahan(calon);
+          if (!sedangPerbaikiProfil) simpanPerubahan(calon);
           renderLaporan(container);
         });
       });
@@ -1042,22 +1173,49 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       function ikatFieldAngka(idEl, key) {
         var el = document.getElementById(idEl);
         if (!el) return;
+
         el.addEventListener('input', function (e) {
-          state.draftProfil[key] = e.target.value;
-          var cekAngka = validasiFieldAngka(key, e.target.value);
-          if (cekAngka.ok) {
-            calon[key] = cekAngka.angka;
-            if (!sedangPerbaikiProfil && hitungJumlahErrorProfil() === 0) {
-              simpanPerubahan(calon);
+          var raw = e.target.value;
+          var posKursor = e.target.selectionStart;
+          state.draftProfil[key] = raw;
+          var hasil = cekFormatFieldAngka(key, raw);
+          var sempatError = Boolean(state.profilErrors[key]);
+          var sempatKosong = calon[key] === null || calon[key] === undefined || calon[key] === '';
+
+          if (hasil.valid && !hasil.kosong) {
+            delete state.profilErrors[key];
+            calon[key] = hasil.angka;
+            if (!sedangPerbaikiProfil) simpanPerubahan(calon);
+            if (sempatError || (state.tampilkanBelumLengkap && sempatKosong) || !cek.adaIsian) {
+              renderLaporan(container);
+              var f = document.getElementById(idEl);
+              if (f) {
+                f.focus();
+                var p = typeof posKursor === 'number' ? posKursor : f.value.length;
+                try { f.setSelectionRange(p, p); } catch (err) {}
+              }
+            }
+          } else if (hasil.kosong) {
+            delete state.profilErrors[key];
+            calon[key] = null;
+            if (!sedangPerbaikiProfil) simpanPerubahan(calon);
+            if (sempatError) {
+              renderLaporan(container);
+              var f2 = document.getElementById(idEl);
+              if (f2) f2.focus();
             }
           }
-          renderLaporan(container);
-          var f = document.getElementById(idEl);
-          if (f) {
-            f.focus();
-            var len = f.value.length;
-            try { f.setSelectionRange(len, len); } catch (err) {}
+        });
+
+        el.addEventListener('blur', function (e) {
+          var raw = e.target.value;
+          state.draftProfil[key] = raw;
+          var res = validasiFieldAngka(key, raw);
+          if (res.ok) {
+            calon[key] = res.angka;
+            if (!sedangPerbaikiProfil && !res.kosong) simpanPerubahan(calon);
           }
+          renderLaporan(container);
         });
       }
 
@@ -1298,6 +1456,32 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         });
       });
     }
+
+    // Aturan A.3: Gulir otomatis & beri fokus ke isian kosong pertama saat masuk lewat "Lengkapi Sekarang"
+    if (state.perluFokusKosong) {
+      state.perluFokusKosong = false;
+      var targetFokus = null;
+      if (state.tab === 'profil') {
+        var urutanKosong = hitungDaftarKosongProfil(calon, state.draftProfil, state.profilErrors);
+        var pertama = urutanKosong[0];
+        if (pertama === 'foto') targetFokus = document.getElementById('sc01-foto-btn');
+        else if (pertama === 'posisi') targetFokus = container.querySelector('[data-sc01-pos]');
+        else if (pertama === 'jenisKelamin') targetFokus = container.querySelector('[data-sc01-jk]');
+        else if (pertama === 'tinggi') targetFokus = document.getElementById('sc01-tinggi');
+        else if (pertama === 'berat') targetFokus = document.getElementById('sc01-berat');
+        else if (pertama === 'wingspan') targetFokus = document.getElementById('sc01-wingspan');
+        else if (pertama === 'kecepatanLari') targetFokus = document.getElementById('sc01-lari');
+        else if (pertama === 'loncatanMaks') targetFokus = document.getElementById('sc01-loncat');
+      } else if (state.tab === 'statistik') {
+        targetFokus = document.getElementById('sc01-catat-baru');
+      } else if (state.tab === 'media') {
+        targetFokus = document.getElementById('sc01-pilih-media-btn');
+      }
+      if (targetFokus) {
+        try { targetFokus.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+        try { targetFokus.focus(); } catch (e) {}
+      }
+    }
   }
 
   // =========================================================
@@ -1328,6 +1512,11 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     }
 
     // Kartu 1: Profil Calon Pemain
+    var adaErrorProfilPeriksa = hitungJumlahErrorProfil() > 0 && state.draftProfil && state.draftProfil.calonId === calon.id;
+    var pesanProfilBelum = adaErrorProfilPeriksa
+      ? '<strong>Profil belum lengkap.</strong> Ada isian yang salah format.'
+      : '<strong>Profil belum dilengkapi.</strong> Nama dan tim terakhir sudah diisi pelatih. Foto, posisi, jenis kelamin, data fisik, dan kemampuan atletik masih kosong.';
+
     var kartuProfilHtml = !cek.profilOk
       ? ui.Card({
           className: 'sc01-review-incomplete',
@@ -1338,9 +1527,9 @@ window.Spiritz.pages = window.Spiritz.pages || {};
                   '<span class="text-body-semibold">Profil Calon Pemain</span>' +
                   '<span class="sc01-wajib-chip text-caption-semibold">Wajib diisi</span>' +
                 '</div>' +
-                '<div class="text-body-small">' +
-                  '<span class="sc01-warn-tri" aria-hidden="true">▲</span> ' +
-                  '<strong>Profil belum dilengkapi.</strong> Nama dan tim terakhir sudah diisi pelatih. Foto, posisi, jenis kelamin, data fisik, dan kemampuan atletik masih kosong.' +
+                '<div class="sc01-field-warn text-body-small">' +
+                  '<span class="sc01-err-bang text-overline" aria-hidden="true">!</span> ' +
+                  '<span>' + pesanProfilBelum + '</span>' +
                 '</div>' +
               '</div>' +
               ui.Button({
@@ -1401,9 +1590,9 @@ window.Spiritz.pages = window.Spiritz.pages || {};
                   '<span class="text-body-semibold">Statistik Pertandingan</span>' +
                   '<span class="sc01-wajib-chip text-caption-semibold">Wajib diisi</span>' +
                 '</div>' +
-                '<div class="text-body-small">' +
-                  '<span class="sc01-warn-tri" aria-hidden="true">▲</span> ' +
-                  '<strong>Belum ada pertandingan tercatat.</strong> Laporan baru bisa dikirim setelah minimal satu pertandingan dicatat. Statistik umum akan terisi otomatis.' +
+                '<div class="sc01-field-warn text-body-small">' +
+                  '<span class="sc01-err-bang text-overline" aria-hidden="true">!</span> ' +
+                  '<span><strong>Belum ada pertandingan tercatat.</strong> Laporan baru bisa dikirim setelah minimal satu pertandingan dicatat. Statistik umum akan terisi otomatis.</span>' +
                 '</div>' +
               '</div>' +
               ui.Button({
@@ -1509,9 +1698,9 @@ window.Spiritz.pages = window.Spiritz.pages || {};
                   '<span class="text-body-semibold">Foto atau Video</span>' +
                   '<span class="sc01-wajib-chip text-caption-semibold">Wajib diisi</span>' +
                 '</div>' +
-                '<div class="text-body-small">' +
-                  '<span class="sc01-warn-tri" aria-hidden="true">▲</span> ' +
-                  '<strong>Belum ada foto atau video.</strong> Laporan baru bisa dikirim setelah minimal satu foto atau video diunggah.' +
+                '<div class="sc01-field-warn text-body-small">' +
+                  '<span class="sc01-err-bang text-overline" aria-hidden="true">!</span> ' +
+                  '<span><strong>Belum ada foto atau video.</strong> Laporan baru bisa dikirim setelah minimal satu foto atau video diunggah.</span>' +
                 '</div>' +
               '</div>' +
               ui.Button({
@@ -1605,7 +1794,14 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       btn.addEventListener('click', function () {
         state.perbaikanDisimpan = false;
         state.fieldDiperbarui = {};
-        window.Spiritz.navigate('sc01-laporan', { calonId: calon.id, tab: btn.getAttribute('data-lengkapi'), modePerbaiki: '' });
+        state.tampilkanBelumLengkap = true;
+        state.perluFokusKosong = true;
+        window.Spiritz.navigate('sc01-laporan', {
+          calonId: calon.id,
+          tab: btn.getAttribute('data-lengkapi'),
+          modePerbaiki: '',
+          lengkapi: '1'
+        });
       });
     });
 
@@ -1647,6 +1843,8 @@ window.Spiritz.pages = window.Spiritz.pages || {};
               calon.statusLaporan = 'terkirim';
               state.perbaikanDisimpan = false;
               state.fieldDiperbarui = {};
+              state.tampilkanBelumLengkap = false;
+              state.perluFokusKosong = false;
               if (window.Spiritz.storage) {
                 window.Spiritz.storage.save();
               }
