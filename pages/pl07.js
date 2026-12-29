@@ -25,7 +25,8 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     kecepatanLari: '',
     loncatanMaks: '',
     scoutId: null,
-    errorMsg: ''
+    errorMsg: '',
+    fotoError: ''
   };
 
   var calonBaruTersimpan = null;
@@ -34,8 +35,20 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     formDraf = {
       nama: '', timTerakhir: '', foto: '', posisi: '', jenisKelamin: '',
       tinggi: '', berat: '', wingspan: '', kecepatanLari: '', loncatanMaks: '',
-      scoutId: null, errorMsg: ''
+      scoutId: null, errorMsg: '', fotoError: ''
     };
+  }
+
+  function cekKoneksiUnggah(onOnline, onOffline) {
+    if (window.Spiritz.net && typeof window.Spiritz.net.cekKoneksi === 'function') {
+      window.Spiritz.net.cekKoneksi(onOnline, onOffline);
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      onOffline();
+      return;
+    }
+    onOnline();
   }
 
   function adaIsianDraf() {
@@ -77,7 +90,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   // PL07 — Layar 1, 2, 3: Daftar Calon Pemain (3 kolom, 6 per halaman)
   function renderDaftar(container, params) {
     var ui = window.Spiritz.ui;
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     var simulasiKosong = Boolean(params && (params.empty === '1' || params.empty === 1 || params.empty === true));
 
     // Layar 3: Daftar calon pemain gagal dimuat (#pelatih/pl07-daftar?error=1)
@@ -446,6 +459,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
                   testId: 'btn-unggah-foto',
                   html: (formDraf.foto ? 'Ganti Foto' : 'Unggah Foto') + '<input id="pl07-foto-input" type="file" accept="image/*" hidden />'
                 }) +
+                (formDraf.fotoError ? '<span class="error-text text-caption">' + formDraf.fotoError + '</span>' : '') +
               '</div>' +
               '<div class="form-group">' +
                 '<div class="text-caption-semibold text-muted">Posisi</div>' +
@@ -507,17 +521,24 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       fotoInput.addEventListener('change', function (e) {
         var file = e.target.files && e.target.files[0];
         if (!file) return;
-        if (typeof FileReader !== 'undefined') {
-          var reader = new FileReader();
-          reader.onload = function (ev) {
-            formDraf.foto = ev.target.result || '__demo__';
+        e.target.value = '';
+        cekKoneksiUnggah(function () {
+          formDraf.fotoError = '';
+          if (typeof FileReader !== 'undefined') {
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+              formDraf.foto = ev.target.result || '__demo__';
+              renderLangkah1(container);
+            };
+            reader.readAsDataURL(file);
+          } else {
+            formDraf.foto = '__demo__';
             renderLangkah1(container);
-          };
-          reader.readAsDataURL(file);
-        } else {
-          formDraf.foto = '__demo__';
+          }
+        }, function () {
+          formDraf.fotoError = file.name + ' gagal diunggah karena koneksi terputus. Periksa koneksi, lalu unggah ulang.';
           renderLangkah1(container);
-        }
+        });
       });
     }
 
@@ -655,7 +676,11 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
         box.querySelector('#pl07-simpan-coba-lagi').addEventListener('click', function () {
           tutup();
-          simpanPenugasanScout(scout);
+          cekKoneksiUnggah(function () {
+            simpanPenugasanScout(scout);
+          }, function () {
+            bukaModalGagalSimpan(scout);
+          });
         });
       }
     });
@@ -664,7 +689,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   // PL07 — Layar 7, 8, 9, 10: Langkah 2 — Pilih Scout (beban kerja terendah)
   function renderLangkah2(container, params) {
     var ui = window.Spiritz.ui;
-    var gagalMuatScout = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalMuatScout = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     var simulasiGagalSimpan = Boolean(params && (params.saveError === '1' || params.saveError === 1 || params.saveError === true));
 
     // Layar 9: Data scout gagal dimuat (#pelatih/pl07-scout?error=1)
@@ -852,7 +877,11 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         bukaModalGagalSimpan(scout);
         return;
       }
-      simpanPenugasanScout(scout);
+      cekKoneksiUnggah(function () {
+        simpanPenugasanScout(scout);
+      }, function () {
+        bukaModalGagalSimpan(scout);
+      });
     });
   }
 

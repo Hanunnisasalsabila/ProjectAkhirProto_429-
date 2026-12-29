@@ -25,7 +25,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var teksKembaliPl03 = '← Perkembangan Statistik ' + pemain.nama;
 
     // Layar 4: State Gagal Dimuat (#pelatih/pl02?playerId=p1&matchId=m1&error=1)
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     if (gagalDimuat) {
       var namaLawan = laga ? laga.lawan : 'lawan';
       container.innerHTML =

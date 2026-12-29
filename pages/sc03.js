@@ -17,6 +17,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   var state = {
     calonId: 'c1',
     pilihanIds: [],
+    cariCalon: '',
     halCalon: 1,
     perHalCalon: 6
   };
@@ -69,7 +70,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   // SC03 — Layar 1 & 2: Pilih Calon Pemain
   function renderPilihCalon(container, params) {
     var ui = window.Spiritz.ui;
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     if (gagalDimuat) {
       renderGagalDimuat(
         container,
@@ -90,11 +91,19 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var tampilkanBelumDikirim = Boolean(calonBelum);
 
     // Hanya calon yang laporannya sudah dikirim, diurutkan berdasarkan tanggalDitugaskan terbaru di atas
-    var daftarTerkirim = semuaCalon.filter(function (c) {
+    var daftarTerkirimSemua = semuaCalon.filter(function (c) {
       return c.statusLaporan === 'terkirim';
     }).sort(function (a, b) {
       return (b.tanggalDitugaskan || b.tanggalDitambahkan || '').localeCompare(a.tanggalDitugaskan || a.tanggalDitambahkan || '');
     });
+
+    var kataCari = state.cariCalon.trim().toLowerCase();
+    var daftarTerkirim = kataCari
+      ? daftarTerkirimSemua.filter(function (c) {
+          return c.nama.toLowerCase().indexOf(kataCari) !== -1 ||
+            (c.timTerakhir || '').toLowerCase().indexOf(kataCari) !== -1;
+        })
+      : daftarTerkirimSemua;
 
     var totalTerkirim = daftarTerkirim.length;
     var totalHal = Math.max(1, Math.ceil(totalTerkirim / state.perHalCalon));
@@ -104,7 +113,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     // Jika sedang menampilkan kondisi Layar 2 (calon laporan belum dikirim),
     // pastikan kartu calon tersebut muncul pada halaman 1 dalam kondisi disabled putus-putus
-    if (tampilkanBelumDikirim && state.halCalon === 1) {
+    if (tampilkanBelumDikirim && state.halCalon === 1 && !kataCari) {
       var sudahAda = potong.some(function (c) { return c.id === calonBelum.id; });
       if (!sudahAda) {
         if (potong.length >= 6) {
@@ -116,18 +125,32 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     }
 
     var kartuHtml = potong.length === 0
-      ? '<div class="empty-state">' +
-          '<div class="empty-icon-circle">' + ui.icon('inbox', 24) + '</div>' +
-          '<h3 class="text-h4">Belum ada calon pemain yang laporannya dikirim</h3>' +
-          '<p class="text-body-small text-muted">Selesaikan dan kirim laporan calon pemain di menu Daftar Tugas Pantauan terlebih dahulu.</p>' +
-          ui.Button({
-            label: 'Ke Daftar Tugas Pantauan',
-            variant: 'primary',
-            size: 'M',
-            id: 'sc03-ke-tugas',
-            testId: 'btn-ke-tugas-pantauan'
-          }) +
-        '</div>'
+      ? (kataCari && daftarTerkirimSemua.length > 0
+          ? '<div class="empty-state">' +
+              '<div class="pl07-state-circle text-h4">?</div>' +
+              '<h3 class="text-h4">Tidak ada calon pemain yang cocok</h3>' +
+              '<p class="text-body-small text-muted">Tidak ada calon pemain bernama "' + state.cariCalon.trim() + '" yang laporannya sudah dikirim.</p>' +
+              ui.Button({
+                label: 'Hapus Pencarian',
+                variant: 'secondary',
+                size: 'M',
+                id: 'sc03-reset-cari',
+                testId: 'btn-hapus-pencarian',
+                track: 'SC03 Hapus Pencarian'
+              }) +
+            '</div>'
+          : '<div class="empty-state">' +
+              '<div class="empty-icon-circle">' + ui.icon('inbox', 24) + '</div>' +
+              '<h3 class="text-h4">Belum ada calon pemain yang laporannya dikirim</h3>' +
+              '<p class="text-body-small text-muted">Selesaikan dan kirim laporan calon pemain di menu Daftar Tugas Pantauan terlebih dahulu.</p>' +
+              ui.Button({
+                label: 'Ke Daftar Tugas Pantauan',
+                variant: 'primary',
+                size: 'M',
+                id: 'sc03-ke-tugas',
+                testId: 'btn-ke-tugas-pantauan'
+              }) +
+            '</div>')
       : '<div class="flex-grid-3">' + potong.map(function (c) {
           var isBelum = (tampilkanBelumDikirim && c.id === calonBelum.id) || c.statusLaporan !== 'terkirim';
           if (isBelum) {
@@ -198,6 +221,18 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         '</div>' +
       '</div>' +
 
+      '<div class="flex-between">' +
+        ui.Input({
+          id: 'sc03-cari-calon',
+          type: 'search',
+          icon: 'search',
+          placeholder: 'Cari nama calon pemain',
+          value: state.cariCalon,
+          className: 'search-box-fixed',
+          testId: 'input-cari-calon-sc03'
+        }) +
+      '</div>' +
+
       bannerBelumHtml +
 
       ui.Card({
@@ -218,6 +253,26 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             }) +
           '</div>'
         : '');
+
+    var inpCari = document.getElementById('sc03-cari-calon');
+    if (inpCari) {
+      inpCari.addEventListener('input', function (e) {
+        state.cariCalon = e.target.value;
+        state.halCalon = 1;
+        renderPilihCalon(container, params);
+        var f = document.getElementById('sc03-cari-calon');
+        if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
+      });
+    }
+
+    var btnResetCari = document.getElementById('sc03-reset-cari');
+    if (btnResetCari) {
+      btnResetCari.addEventListener('click', function () {
+        state.cariCalon = '';
+        state.halCalon = 1;
+        renderPilihCalon(container, params);
+      });
+    }
 
     var btnTugas = document.getElementById('sc03-ke-tugas');
     if (btnTugas) {
@@ -263,7 +318,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
 
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     if (gagalDimuat) {
       renderGagalDimuat(
         container,
@@ -408,7 +463,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
 
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     if (gagalDimuat) {
       renderGagalDimuat(
         container,

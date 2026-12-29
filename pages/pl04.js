@@ -237,7 +237,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     var base = window.Spiritz.data.pemainTim.find(function (p) { return p.id === state.baseId; }) || window.Spiritz.data.pemainTim[0];
 
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     if (gagalDimuat) {
       renderGagalDimuat(container, base, 'pl04-pilih');
       return;
@@ -466,7 +466,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var semua = window.Spiritz.data.pemainTim;
     var base = semua.find(function (p) { return p.id === state.baseId; }) || semua[0];
 
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     if (gagalDimuat) {
       renderGagalDimuat(container, base, 'pl04-hasil');
       return;

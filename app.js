@@ -14,6 +14,82 @@ window.Spiritz = window.Spiritz || {};
     dropdownBuka: false
   };
 
+  // Utilitas koneksi bersama untuk semua alur (deteksi offline nyata + ping ringan pada origin deploy)
+  var netPingGagal = false;
+  var netListeners = [];
+
+  function isBrowserOffline() {
+    return (typeof navigator !== 'undefined' && navigator.onLine === false) || netPingGagal;
+  }
+
+  function cekKoneksiNyata(onOnline, onOffline) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      netPingGagal = true;
+      if (onOffline) onOffline();
+      return;
+    }
+    var proto = window.location && window.location.protocol;
+    var host = window.location && window.location.hostname;
+    var adalahLokal = proto === 'file:' || host === 'localhost' || host === '127.0.0.1';
+    if (adalahLokal || typeof fetch !== 'function') {
+      netPingGagal = false;
+      if (onOnline) onOnline();
+      return;
+    }
+    var selesai = false;
+    var timer = setTimeout(function () {
+      if (!selesai) {
+        selesai = true;
+        netPingGagal = true;
+        if (onOffline) onOffline();
+      }
+    }, 2500);
+    fetch(window.location.pathname + '?ping=' + Date.now(), { method: 'HEAD', cache: 'no-store' })
+      .then(function () {
+        if (!selesai) {
+          selesai = true;
+          clearTimeout(timer);
+          netPingGagal = false;
+          if (onOnline) onOnline();
+        }
+      })
+      .catch(function () {
+        if (!selesai) {
+          selesai = true;
+          clearTimeout(timer);
+          netPingGagal = true;
+          if (onOffline) onOffline();
+        }
+      });
+  }
+
+  function beritahuPendengarKoneksi(sedangOnline) {
+    netListeners.forEach(function (fn) {
+      try { fn(sedangOnline); } catch (e) {}
+    });
+  }
+
+  window.addEventListener('offline', function () {
+    netPingGagal = true;
+    beritahuPendengarKoneksi(false);
+  });
+
+  window.addEventListener('online', function () {
+    netPingGagal = false;
+    beritahuPendengarKoneksi(true);
+  });
+
+  window.Spiritz.net = {
+    isOffline: isBrowserOffline,
+    cekKoneksi: cekKoneksiNyata,
+    onStatusChange: function (fn) {
+      if (typeof fn === 'function') netListeners.push(fn);
+    },
+    getRoute: function () {
+      return appState.route;
+    }
+  };
+
   function tebakPeranDariRoute(route) {
     if (!route) return 'pelatih';
     if (route.indexOf('st01') === 0) return 'staff';

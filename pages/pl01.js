@@ -241,7 +241,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     }) || window.Spiritz.data.pemainTim[0];
 
     // State Gagal Dimuat (Layar 5: #pelatih/pl01-profil?playerId=p1&error=1)
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     if (gagalDimuat) {
       container.innerHTML =
         '<button type="button" class="page-back text-body-small" id="pl01-kembali" data-testid="btn-kembali-daftar-pemain">‹ Daftar Pemain</button>' +

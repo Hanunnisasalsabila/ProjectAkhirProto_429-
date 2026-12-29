@@ -159,7 +159,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       state.errorTanggal = '';
     }
 
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     var riwayatLengkap = utils.ambilRiwayatLengkap(pemain);
     var periode = ambilPeriode(riwayatLengkap);
     var lagaSekarang = periode.sekarang;

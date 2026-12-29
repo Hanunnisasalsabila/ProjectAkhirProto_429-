@@ -19,6 +19,55 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
   var sesi = null;
   var matchSelesaiId = null;
+  var liveContainerAktif = null;
+  var onPulihMenunggu = null;
+
+  function isBrowserOffline() {
+    return Boolean(
+      (window.Spiritz.net && window.Spiritz.net.isOffline()) ||
+      (typeof navigator !== 'undefined' && navigator.onLine === false)
+    );
+  }
+
+  function sedangDiLive() {
+    if (!sesi || !liveContainerAktif || !document.body.contains(liveContainerAktif)) return false;
+    if (window.Spiritz.net && typeof window.Spiritz.net.getRoute === 'function') {
+      return window.Spiritz.net.getRoute() === 'st01-live';
+    }
+    return window.location.hash.indexOf('st01-live') !== -1;
+  }
+
+  window.addEventListener('offline', function () {
+    if (!sesi) return;
+    sesi.online = false;
+    sesi.pesanRiwayat = '';
+    if (sedangDiLive() && !onPulihMenunggu) {
+      renderLive(liveContainerAktif);
+    }
+  });
+
+  window.addEventListener('online', function () {
+    if (!sesi) return;
+    if (typeof onPulihMenunggu === 'function') {
+      var cb = onPulihMenunggu;
+      onPulihMenunggu = null;
+      cb();
+      return;
+    }
+    if (!sesi.simulasiOffline && !sesi.online) {
+      sesi.online = true;
+      var adaTertunda = sesi.riwayat.some(function (r) { return !r.tersimpan && !r.dihapus; });
+      sesi.riwayat.forEach(function (r) { r.tersimpan = true; });
+      perbaruiWaktuTersimpanSesi();
+      sesi.pesanRiwayat = adaTertunda
+        ? 'Koneksi pulih. Semua catatan yang tertunda berhasil disimpan.'
+        : 'Koneksi kembali tersambung.';
+      sesi.pesanRiwayatTipe = 'success';
+      if (sedangDiLive()) {
+        renderLive(liveContainerAktif);
+      }
+    }
+  });
 
   function salinPemainLive(p, peranAwal, diLapangan) {
     return {
@@ -60,7 +109,8 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       lawan: cfg.lawan,
       tempat: cfg.tempat,
       jenis: cfg.jenis,
-      online: true,
+      online: !isBrowserOffline(),
+      simulasiOffline: false,
       waktuTersimpan: jamSekarangTitik(),
       terpilih: null, // { tim: 'sendiri'|'lawan', id }
       editLogId: null,
@@ -306,19 +356,29 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     ui.Modal.open({ wide: true, onMount: gambarModal });
   }
 
-  // Modal Menunggu Koneksi saat Akhiri Pertandingan dalam keadaan offline (otomatis lanjut setelah 3 detik, tanpa tombol)
+  // Modal Menunggu Koneksi saat Akhiri Pertandingan dalam keadaan offline
+  // - Jika offline nyata browser: menunggu koneksi benar-benar pulih (event online / ping)
+  // - Jika simulasi offline manual (browser sebenarnya online): otomatis lanjut setelah 3 detik
   function bukaModalMenungguKoneksi(pendingList) {
     var ui = window.Spiritz.ui;
     var totalPending = pendingList.length;
     var tersimpanCount = 0;
+    var sudahSelesai = false;
+    var pollTimer = null;
+
+    var judulModal = totalPending > 0
+      ? 'Menunggu koneksi untuk menyimpan ' + totalPending + ' catatan'
+      : 'Menunggu koneksi untuk menyimpan hasil pertandingan';
 
     function gambarMenunggu(box) {
       box.innerHTML =
         '<div class="flex-col">' +
           '<div class="spinner-ring"></div>' +
-          '<h3 class="card-title text-h4">Menunggu koneksi untuk menyimpan ' + totalPending + ' catatan</h3>' +
+          '<h3 class="card-title text-h4">' + judulModal + '</h3>' +
           '<p class="card-subtitle text-body-small">Pertandingan baru ditandai selesai setelah semua catatan tersimpan. Jangan tutup halaman ini; penyimpanan berjalan otomatis begitu koneksi kembali.</p>' +
-          '<div class="text-body-small-semibold tabular-nums">' + tersimpanCount + ' dari ' + totalPending + ' catatan tersimpan</div>' +
+          (totalPending > 0
+            ? '<div class="text-body-small-semibold tabular-nums">' + tersimpanCount + ' dari ' + totalPending + ' catatan tersimpan</div>'
+            : '<div class="text-body-small-semibold">Menunggu koneksi kembali tersambung...</div>') +
         '</div>';
     }
 
@@ -326,25 +386,54 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       closable: false,
       onMount: function (box) {
         gambarMenunggu(box);
-        setTimeout(function () {
+
+        function lanjutSelesai() {
+          if (sudahSelesai) return;
+          sudahSelesai = true;
+          onPulihMenunggu = null;
+          if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
           sesi.online = true;
+          sesi.simulasiOffline = false;
           pendingList.forEach(function (r) { r.tersimpan = true; });
           tersimpanCount = totalPending;
+          perbaruiWaktuTersimpanSesi();
           gambarMenunggu(box);
           setTimeout(function () {
             selesaikanDanSimpanPertandingan();
-          }, 300);
-        }, 3000);
+          }, 400);
+        }
+
+        if (isBrowserOffline()) {
+          // Offline nyata: tunggu sampai browser kembali online
+          onPulihMenunggu = lanjutSelesai;
+          pollTimer = setInterval(function () {
+            if (sudahSelesai) { clearInterval(pollTimer); return; }
+            if (typeof navigator !== 'undefined' && navigator.onLine !== false) {
+              if (window.Spiritz.net && window.Spiritz.net.cekKoneksi) {
+                window.Spiritz.net.cekKoneksi(lanjutSelesai, function () {});
+              } else {
+                lanjutSelesai();
+              }
+            }
+          }, 2500);
+        } else {
+          // Simulasi offline manual (internet sebenarnya aktif): auto lanjut 3 detik
+          setTimeout(lanjutSelesai, 3000);
+        }
       }
     });
   }
 
   // Render Halaman Live Pencatatan (ST01-B)
   function renderLive(container) {
+    liveContainerAktif = container;
     if (!sesi) {
       if (window.Spiritz.pages.st01a) window.Spiritz.pages.st01a.inisialisasiWizardBaru();
       window.Spiritz.navigate('st01-wizard');
       return;
+    }
+    if (isBrowserOffline()) {
+      sesi.online = false;
     }
 
     var utils = window.Spiritz.utils;
@@ -718,8 +807,16 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     });
 
     // Simulasi koneksi offline / online (klik indikator Tersimpan / Belum tersimpan)
+    // Jika browser benar-benar offline, tetap bertahan di status offline
     document.getElementById('btn-simulasi-koneksi').addEventListener('click', function () {
+      if (isBrowserOffline()) {
+        sesi.online = false;
+        sesi.pesanRiwayat = '';
+        renderLive(container);
+        return;
+      }
       sesi.online = !sesi.online;
+      sesi.simulasiOffline = !sesi.online;
       if (sesi.online) {
         sesi.riwayat.forEach(function (r) { r.tersimpan = true; });
         perbaruiWaktuTersimpanSesi();
@@ -850,8 +947,16 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         onMount: function (modalBox, tutup) {
           modalBox.querySelector('#akhiri-batal').addEventListener('click', tutup);
           modalBox.querySelector('#akhiri-ya').addEventListener('click', function () {
-            if (!sesi.online && pending > 0) {
+            if (!sesi.online || isBrowserOffline()) {
+              sesi.online = false;
               bukaModalMenungguKoneksi(pendingList);
+            } else if (window.Spiritz.net && window.Spiritz.net.cekKoneksi) {
+              window.Spiritz.net.cekKoneksi(function () {
+                selesaikanDanSimpanPertandingan();
+              }, function () {
+                sesi.online = false;
+                bukaModalMenungguKoneksi(pendingList);
+              });
             } else {
               selesaikanDanSimpanPertandingan();
             }

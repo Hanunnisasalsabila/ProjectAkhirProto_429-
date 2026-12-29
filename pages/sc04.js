@@ -100,7 +100,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   // SC04 — Layar 1, 2, 8: Rekomendasi — Daftar Calon Pemain (3x2 kartu, urut tanggalDitugaskan)
   function renderPilihCalon(container, params) {
     var ui = window.Spiritz.ui;
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     if (gagalDimuat) {
       renderGagalDimuat(
         container,
@@ -312,7 +312,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
 
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     if (gagalDimuat) {
       renderGagalDimuat(
         container,
@@ -790,17 +790,29 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           });
           overlay.querySelector('#sc04-modal-konfirmasi').addEventListener('click', function () {
             ui.Modal.close();
-            calon.rekomendasi = {
-              grade: infoGrade.kode,
-              label: infoGrade.judul,
-              tanggalDikirim: tanggalHariIniIso(),
-              catatan: state.catatanTeks.trim()
+            var lanjutKirim = function () {
+              calon.rekomendasi = {
+                grade: infoGrade.kode,
+                label: infoGrade.judul,
+                tanggalDikirim: tanggalHariIniIso(),
+                catatan: state.catatanTeks.trim()
+              };
+              if (window.Spiritz.storage) {
+                window.Spiritz.storage.save();
+              }
+              ui.Toast.show('Rekomendasi berhasil dikirim.');
+              window.Spiritz.navigate('sc04-terkirim', { calonId: calon.id });
             };
-            if (window.Spiritz.storage) {
-              window.Spiritz.storage.save();
+            var gagalKirim = function () {
+              window.Spiritz.navigate('sc04-periksa', { calonId: calon.id, simpanGagal: '1' }, { replace: true });
+            };
+            if (window.Spiritz.net && typeof window.Spiritz.net.cekKoneksi === 'function') {
+              window.Spiritz.net.cekKoneksi(lanjutKirim, gagalKirim);
+            } else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+              gagalKirim();
+            } else {
+              lanjutKirim();
             }
-            ui.Toast.show('Rekomendasi berhasil dikirim.');
-            window.Spiritz.navigate('sc04-terkirim', { calonId: calon.id });
           });
         }
       });
@@ -879,7 +891,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
 
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     if (gagalDimuat) {
       renderGagalDimuat(
         container,

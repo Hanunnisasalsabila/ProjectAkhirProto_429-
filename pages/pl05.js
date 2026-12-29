@@ -47,7 +47,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   // PL05 — Layar 1, 2, 3: Daftar Laporan Scout (3 kolom, 6 per halaman)
   function renderDaftar(container, params) {
     var ui = window.Spiritz.ui;
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     var simulasiKosong = Boolean(params && (params.empty === '1' || params.empty === 1 || params.empty === true));
 
     // Layar 3: Daftar Laporan Gagal Dimuat (#pelatih/pl05-daftar?error=1)
@@ -270,7 +270,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     }
 
     // Layar 8: Detail Laporan Gagal Dimuat (#pelatih/pl05-detail?calonId=c1&error=1)
-    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true));
+    var gagalDimuat = Boolean(params && (params.error === '1' || params.error === 1 || params.error === true)) || Boolean(window.Spiritz.net && window.Spiritz.net.isOffline());
     if (gagalDimuat) {
       container.innerHTML =
         '<button type="button" class="page-back text-body-small" id="pl05-err-kembali" data-testid="btn-kembali-daftar">‹ Daftar Laporan</button>' +

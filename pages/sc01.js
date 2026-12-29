@@ -36,7 +36,8 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     perbaikanDisimpan: false,
     fieldDiperbarui: {},
     tampilkanBelumLengkap: false,
-    perluFokusKosong: false
+    perluFokusKosong: false,
+    kirimGagal: false
   };
 
   var POSISI_LIST = ['Point Guard', 'Shooting Guard', 'Small Forward', 'Power Forward', 'Center'];
@@ -96,6 +97,18 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         if (btn) btn.addEventListener('click', tutup);
       }
     });
+  }
+
+  function cekKoneksiUnggah(onOnline, onOffline) {
+    if (window.Spiritz.net && typeof window.Spiritz.net.cekKoneksi === 'function') {
+      window.Spiritz.net.cekKoneksi(onOnline, onOffline);
+      return;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      onOffline();
+      return;
+    }
+    onOnline();
   }
 
   function bacaFotoTerkompres(file, cb) {
@@ -218,6 +231,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       min: 120,
       maks: 250,
       rentangTeks: '120–250 cm',
+      pesanKosong: 'Tinggi badan belum diisi',
       pesanFormat: 'Tinggi badan harus berupa angka'
     },
     berat: {
@@ -226,6 +240,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       min: 30,
       maks: 200,
       rentangTeks: '30–200 kg',
+      pesanKosong: 'Berat badan belum diisi',
       pesanFormat: 'Berat badan harus berupa angka'
     },
     wingspan: {
@@ -234,15 +249,17 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       min: 120,
       maks: 260,
       rentangTeks: '120–260 cm',
+      pesanKosong: 'Wingspan belum diisi',
       pesanFormat: 'Wingspan harus berupa angka'
     },
     kecepatanLari: {
-      nama: 'Kecepatan lari',
+      nama: 'Kecepatan Lari',
       desimal: true,
       min: 2.0,
       maks: 10.0,
       rentangTeks: '2,0–10,0 detik',
-      pesanFormat: 'Kecepatan lari harus berupa angka, contoh 4,1'
+      pesanKosong: 'Kecepatan Lari belum diisi',
+      pesanFormat: 'Kecepatan Lari harus berupa angka'
     },
     loncatanMaks: {
       nama: 'Tinggi loncatan maksimal',
@@ -250,6 +267,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       min: 10,
       maks: 150,
       rentangTeks: '10–150 cm',
+      pesanKosong: 'Tinggi loncatan maksimal belum diisi',
       pesanFormat: 'Tinggi loncatan maksimal harus berupa angka'
     }
   };
@@ -366,7 +384,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
   function renderPeringatanField(teks) {
     if (!teks) return '';
-    return '<div class="sc01-field-warn text-caption"><span class="sc01-err-bang text-overline" aria-hidden="true">!</span><span>' + teks + '</span></div>';
+    return '<div class="sc01-field-warn text-caption-semibold"><span class="sc01-err-bang text-overline" aria-hidden="true">!</span><span>' + teks + '</span></div>';
   }
 
   function renderBadgeDiperbarui(key) {
@@ -443,7 +461,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       var jmlKosongProfil = daftarKosongProfil.length;
       var modeKosong = state.tampilkanBelumLengkap && !sedangPerbaikiProfil;
 
-      var errFoto = pe.foto || (modeKosong && daftarKosongProfil.indexOf('foto') !== -1 ? 'Foto wajib diunggah' : '');
+      var errFoto = pe.foto || (modeKosong && daftarKosongProfil.indexOf('foto') !== -1 ? 'Foto belum diunggah' : '');
       var errPosisi = pe.posisi || (modeKosong && daftarKosongProfil.indexOf('posisi') !== -1 ? 'Posisi belum dipilih' : '');
       var errJk = pe.jenisKelamin || (modeKosong && daftarKosongProfil.indexOf('jenisKelamin') !== -1 ? 'Jenis Kelamin belum dipilih' : '');
 
@@ -481,7 +499,8 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         '</div>';
 
       function renderUnitField(id, key, label, unit, val, testId) {
-        var pesanErr = pe[key] || (modeKosong && daftarKosongProfil.indexOf(key) !== -1 ? 'Wajib diisi' : '');
+        var pesanKosong = ATURAN_ANGKA_PROFIL[key] ? ATURAN_ANGKA_PROFIL[key].pesanKosong : 'Belum diisi';
+        var pesanErr = pe[key] || (modeKosong && daftarKosongProfil.indexOf(key) !== -1 ? pesanKosong : '');
         return (
           '<div class="form-group">' +
             '<label class="form-label text-body-small-semibold" for="' + id + '">' + label + bintangHtml + '</label>' +
@@ -494,24 +513,17 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         );
       }
 
-      var bannerSalahHtml = jmlErr > 0
+      var totalPerbaikiProfil = jmlErr + (modeKosong ? jmlKosongProfil : 0);
+      var bannerPerbaikiHtml = totalPerbaikiProfil > 0
         ? ui.Banner({
-            variant: 'error',
-            message: jmlErr + ' isian salah dan belum tersimpan. Perbaiki supaya ikut tersimpan.'
-          })
-        : '';
-
-      var bannerKosongHtml = (modeKosong && jmlKosongProfil > 0)
-        ? ui.Banner({
-            variant: 'error',
-            message: jmlKosongProfil + ' isian wajib belum diisi di bagian ini.'
+            variant: 'notice',
+            message: '<strong>' + totalPerbaikiProfil + ' isian perlu diperbaiki sebelum profil disimpan.</strong>'
           })
         : '';
 
       kontenTab =
         (sedangPerbaikiProfil ? '<div class="text-body-small-semibold">Perbaiki Profil Calon Pemain</div>' : '') +
-        bannerSalahHtml +
-        bannerKosongHtml +
+        bannerPerbaikiHtml +
 
         '<div class="sc01-profil-grid">' +
           ui.Card({
@@ -1141,14 +1153,20 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         fotoInput.addEventListener('change', function (e) {
           var file = e.target.files && e.target.files[0];
           if (!file) return;
-          var reader = new FileReader();
-          reader.onload = function (ev) {
-            calon.foto = ev.target.result;
-            delete state.profilErrors.foto;
-            if (!sedangPerbaikiProfil) simpanPerubahan(calon);
+          e.target.value = '';
+          cekKoneksiUnggah(function () {
+            var reader = new FileReader();
+            reader.onload = function (ev) {
+              calon.foto = ev.target.result;
+              delete state.profilErrors.foto;
+              if (!sedangPerbaikiProfil) simpanPerubahan(calon);
+              renderLaporan(container);
+            };
+            reader.readAsDataURL(file);
+          }, function () {
+            state.profilErrors.foto = file.name + ' gagal diunggah karena koneksi terputus. Periksa koneksi, lalu unggah ulang.';
             renderLaporan(container);
-          };
-          reader.readAsDataURL(file);
+          });
         });
       }
 
@@ -1346,52 +1364,59 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         fileInput.addEventListener('change', function (e) {
           var files = Array.from(e.target.files || []);
           if (files.length === 0) return;
+          e.target.value = '';
 
-          var fileBesar = files.find(function (f) { return f.size > 50 * 1024 * 1024; });
-          if (fileBesar) {
-            state.uploadError = { jenis: 'ukuran', namaFile: fileBesar.name };
+          cekKoneksiUnggah(function () {
+            var fileBesar = files.find(function (f) { return f.size > 50 * 1024 * 1024; });
+            if (fileBesar) {
+              state.uploadError = { jenis: 'ukuran', namaFile: fileBesar.name };
+              state.pesanUpload = '';
+              renderLaporan(container);
+              return;
+            }
+
+            state.uploadError = null;
+            calon.media = calon.media || [];
+            var sisaProses = files.length;
+            function selesaiSatu() {
+              sisaProses -= 1;
+              if (sisaProses <= 0) {
+                simpanPerubahan(calon);
+                if (state.tab === 'media') renderLaporan(container);
+              }
+            }
+
+            files.forEach(function (f, idxFile) {
+              var adalahVideo = f.type.indexOf('video') === 0 || /\.(mp4|mov|webm)$/i.test(f.name);
+              var mb = Math.max(0.1, f.size / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB';
+              var itemBaru = {
+                id: 'med_' + Date.now() + '_' + idxFile + '_' + Math.random().toString(36).slice(2, 6),
+                jenis: adalahVideo ? 'Video' : 'Foto',
+                nama: f.name,
+                ukuran: mb
+              };
+              calon.media.unshift(itemBaru);
+              if (adalahVideo) {
+                buatThumbVideo(f, itemBaru.id, function (thumb) {
+                  if (thumb) itemBaru.thumbUrl = thumb;
+                  selesaiSatu();
+                });
+              } else {
+                bacaFotoTerkompres(f, function (dataUrl) {
+                  if (dataUrl) itemBaru.dataUrl = dataUrl;
+                  selesaiSatu();
+                });
+              }
+            });
+            state.pesanUpload = files.length + ' file berhasil disimpan.';
+            state.halMedia = 1;
+            simpanPerubahan(calon);
+            renderLaporan(container);
+          }, function () {
+            state.uploadError = { jenis: 'koneksi', namaFile: files[0].name };
             state.pesanUpload = '';
             renderLaporan(container);
-            return;
-          }
-
-          state.uploadError = null;
-          calon.media = calon.media || [];
-          var sisaProses = files.length;
-          function selesaiSatu() {
-            sisaProses -= 1;
-            if (sisaProses <= 0) {
-              simpanPerubahan(calon);
-              if (state.tab === 'media') renderLaporan(container);
-            }
-          }
-
-          files.forEach(function (f, idxFile) {
-            var adalahVideo = f.type.indexOf('video') === 0 || /\.(mp4|mov|webm)$/i.test(f.name);
-            var mb = Math.max(0.1, f.size / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB';
-            var itemBaru = {
-              id: 'med_' + Date.now() + '_' + idxFile + '_' + Math.random().toString(36).slice(2, 6),
-              jenis: adalahVideo ? 'Video' : 'Foto',
-              nama: f.name,
-              ukuran: mb
-            };
-            calon.media.unshift(itemBaru);
-            if (adalahVideo) {
-              buatThumbVideo(f, itemBaru.id, function (thumb) {
-                if (thumb) itemBaru.thumbUrl = thumb;
-                selesaiSatu();
-              });
-            } else {
-              bacaFotoTerkompres(f, function (dataUrl) {
-                if (dataUrl) itemBaru.dataUrl = dataUrl;
-                selesaiSatu();
-              });
-            }
           });
-          state.pesanUpload = files.length + ' file berhasil disimpan.';
-          state.halMedia = 1;
-          simpanPerubahan(calon);
-          renderLaporan(container);
         });
       }
 
@@ -1733,6 +1758,13 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             '</div>'
         });
 
+    var bannerKirimGagalHtml = state.kirimGagal
+      ? ui.Banner({
+          variant: 'error',
+          message: 'Laporan gagal dikirim karena koneksi terputus. Isian Anda masih tersimpan, periksa koneksi lalu coba kirim lagi.'
+        })
+      : '';
+
     var introAtauBannerHtml = state.perbaikanDisimpan
       ? ui.Banner({
           variant: 'success',
@@ -1755,6 +1787,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         '</div>' +
       '</div>' +
 
+      bannerKirimGagalHtml +
       introAtauBannerHtml +
 
       kartuProfilHtml +
@@ -1840,16 +1873,22 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             overlay.querySelector('#sc01-modal-batal').addEventListener('click', function () { ui.Modal.close(); });
             overlay.querySelector('#sc01-modal-konfirm').addEventListener('click', function () {
               ui.Modal.close();
-              calon.statusLaporan = 'terkirim';
-              state.perbaikanDisimpan = false;
-              state.fieldDiperbarui = {};
-              state.tampilkanBelumLengkap = false;
-              state.perluFokusKosong = false;
-              if (window.Spiritz.storage) {
-                window.Spiritz.storage.save();
-              }
-              ui.Toast.show('Laporan berhasil dikirim.');
-              window.Spiritz.navigate('sc01-terkirim', { calonId: calon.id });
+              cekKoneksiUnggah(function () {
+                state.kirimGagal = false;
+                calon.statusLaporan = 'terkirim';
+                state.perbaikanDisimpan = false;
+                state.fieldDiperbarui = {};
+                state.tampilkanBelumLengkap = false;
+                state.perluFokusKosong = false;
+                if (window.Spiritz.storage) {
+                  window.Spiritz.storage.save();
+                }
+                ui.Toast.show('Laporan berhasil dikirim.');
+                window.Spiritz.navigate('sc01-terkirim', { calonId: calon.id });
+              }, function () {
+                state.kirimGagal = true;
+                renderPeriksa(container, params);
+              });
             });
           }
         });
