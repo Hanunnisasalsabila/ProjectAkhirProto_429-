@@ -255,9 +255,48 @@ window.Spiritz = window.Spiritz || {};
   // B. GENERATOR RIWAYAT PEMAIN TERNORMALISASI
   // Hanya menyimpan: idPertandingan, peran, status, dan statistik
   // =========================================================
-  function buatRiwayatLagaPemain(seed, profil) {
+  function buatRiwayatLagaPemain(playerId, seed, profil) {
+    var m1Map = {};
+    (PERTANDINGAN_TIM[0].timSendiri || []).forEach(function (box) {
+      if (box.playerId) m1Map[box.playerId] = box;
+    });
+
+    // Variasi khusus laga ke-6 s.d. ke-15 (idx >= 5) agar periode pembanding tidak berulang per 5 laga
+    var deltaFgPrev = [-1, 0, -1, 1, -2, 0, 1, -1, 2, 0];
+    var deltaFgaPrev = [0, 1, 0, 2, -1, 0, 1, 0, 2, -1];
+    var deltaP3Prev = [-1, 0, 0, 1, -1, 0, 1, -1, 0, 0];
+    var deltaFtPrev = [-1, 0, 1, -1, 0, 0, 1, -1, 0, 1];
+    var deltaRebPrev = [-1, 1, -2, 0, -1, 1, 0, -1, 1, 0];
+    var deltaAstPrev = [-1, 0, -1, 1, 0, 0, 1, -1, 0, 1];
+    var deltaStlPrev = [0, -1, 0, 0, -1, 1, 0, 0, -1, 0];
+    var deltaBlkPrev = [0, -1, 0, 0, 0, 1, 0, 0, 0, -1];
+    var deltaToPrev = [1, 1, 0, 1, 0, 0, -1, 1, 0, 0];
+
     return PERTANDINGAN_TIM.slice(0, 15).map(function (m, idx) {
-      var v = (seed * 7 + idx * 3) % 5;
+      // Baris 1 (m1 · 14 Nov 2026 vs Garuda Muda): sumber utama dari m1TimSendiri ST01
+      if (idx === 0 && m1Map[playerId]) {
+        var box = m1Map[playerId];
+        if (!box.turun) {
+          return {
+            idPertandingan: m.id,
+            peran: 'Cadangan',
+            status: 'Tidak turun',
+            fg: null, fga: null, p3: null, p3a: null, ft: null, fta: null,
+            reb: null, ast: null, stl: null, blk: null, to: null
+          };
+        }
+        return {
+          idPertandingan: m.id,
+          peran: box.peran || 'Cadangan',
+          status: 'Turun',
+          fg: box.fg, fga: box.fga,
+          p3: box.p3, p3a: box.p3a,
+          ft: box.ft, fta: box.fta,
+          reb: box.reb, ast: box.ast,
+          stl: box.stl, blk: box.blk, to: box.to
+        };
+      }
+
       var tidakTurun = (profil.cadanganSering && idx % 3 === 2) || (seed === 12 && idx === 0);
       var peran = profil.starter && idx !== 4 ? 'Starter' : 'Cadangan';
       if (tidakTurun) {
@@ -269,22 +308,47 @@ window.Spiritz = window.Spiritz || {};
           reb: null, ast: null, stl: null, blk: null, to: null
         };
       }
-      var fg = Math.max(1, profil.fg + (v - 2));
-      var fga = Math.max(fg + 2, profil.fga + (v - 2));
-      var p3 = Math.min(fg, Math.max(0, profil.p3 + (v % 2 === 0 ? 1 : 0) - 1));
-      var p3a = p3 > 0 ? Math.max(p3 + 1, profil.p3a + (v % 3) - 1) : (profil.p3a > 0 ? 1 : 0);
-      var ft = Math.max(0, profil.ft + (v % 3) - 1);
-      var fta = ft > 0 ? Math.max(ft, profil.fta + (v % 2)) : 0;
+
+      // Baris 2 s.d. 5 (idx 1..4) — serta idx 0 bagi pemain yang tidak masuk lineup m1 — memakai rumus asli
+      if (idx < 5) {
+        var v = (seed * 7 + idx * 3) % 5;
+        var fg = Math.max(1, profil.fg + (v - 2));
+        var fga = Math.max(fg + 2, profil.fga + (v - 2));
+        var p3 = Math.min(fg, Math.max(0, profil.p3 + (v % 2 === 0 ? 1 : 0) - 1));
+        var p3a = p3 > 0 ? Math.max(p3 + 1, profil.p3a + (v % 3) - 1) : (profil.p3a > 0 ? 1 : 0);
+        var ft = Math.max(0, profil.ft + (v % 3) - 1);
+        var fta = ft > 0 ? Math.max(ft, profil.fta + (v % 2)) : 0;
+        return {
+          idPertandingan: m.id,
+          peran: peran,
+          status: 'Turun',
+          fg: fg, fga: fga, p3: p3, p3a: p3a, ft: ft, fta: fta,
+          reb: Math.max(0, profil.reb + (v - 2)),
+          ast: Math.max(0, profil.ast + (v % 3) - 1),
+          stl: Math.max(0, profil.stl + (v % 2 === 0 ? 1 : 0) - 1),
+          blk: Math.max(0, profil.blk + (v === 4 ? 1 : 0)),
+          to: Math.max(0, profil.to + (v % 3) - 1)
+        };
+      }
+
+      // Baris 6 s.d. 15 (idx 5..14): variasi terpisah untuk periode pembanding
+      var k = (idx - 5 + seed * 3) % 10;
+      var fgP = Math.max(1, profil.fg + deltaFgPrev[k]);
+      var fgaP = Math.max(fgP + 2, profil.fga + deltaFgaPrev[k]);
+      var p3P = Math.min(fgP, Math.max(0, profil.p3 + deltaP3Prev[k]));
+      var p3aP = profil.p3a > 0 ? Math.max(p3P + (p3P > 0 ? 1 : 0), profil.p3a + deltaP3Prev[(k + 3) % 10]) : 0;
+      var ftP = Math.max(0, profil.ft + deltaFtPrev[k]);
+      var ftaP = ftP > 0 ? Math.max(ftP, profil.fta + (deltaFtPrev[(k + 2) % 10] > 0 ? 1 : 0)) : 0;
       return {
         idPertandingan: m.id,
         peran: peran,
         status: 'Turun',
-        fg: fg, fga: fga, p3: p3, p3a: p3a, ft: ft, fta: fta,
-        reb: Math.max(0, profil.reb + (v - 2)),
-        ast: Math.max(0, profil.ast + (v % 3) - 1),
-        stl: Math.max(0, profil.stl + (v % 2 === 0 ? 1 : 0) - 1),
-        blk: Math.max(0, profil.blk + (v === 4 ? 1 : 0)),
-        to: Math.max(0, profil.to + (v % 3) - 1)
+        fg: fgP, fga: fgaP, p3: p3P, p3a: p3aP, ft: ftP, fta: ftaP,
+        reb: Math.max(0, profil.reb + deltaRebPrev[k]),
+        ast: Math.max(0, profil.ast + deltaAstPrev[k]),
+        stl: Math.max(0, profil.stl + deltaStlPrev[k]),
+        blk: Math.max(0, profil.blk + deltaBlkPrev[k]),
+        to: Math.max(0, profil.to + deltaToPrev[k])
       };
     });
   }
@@ -452,7 +516,7 @@ window.Spiritz = window.Spiritz || {};
     {
       id: 'p2', nomor: 10, nama: 'Bagas Wicaksono', foto: 'assets/pemain/bagas-wicaksono.jpg', posisi: 'Small Forward', jenisKelamin: 'Laki-laki',
       tinggi: 193, berat: 86, wingspan: 200, kecepatanLari: 4.5, loncatanMaks: 68,
-      riwayatLaga: buatRiwayatLagaPemain(2, { starter: true, fg: 4, fga: 9, p3: 1, p3a: 3, ft: 2, fta: 3, reb: 6, ast: 3, stl: 1, blk: 1, to: 2 })
+      riwayatLaga: buatRiwayatLagaPemain('p2', 2, { starter: true, fg: 4, fga: 9, p3: 1, p3a: 3, ft: 2, fta: 3, reb: 6, ast: 3, stl: 1, blk: 1, to: 2 })
     },
     {
       id: 'p3', nomor: 5, nama: 'Bayu Pratama', foto: 'assets/pemain/bayu-pratama.jpg', posisi: 'Shooting Guard', jenisKelamin: 'Laki-laki',
@@ -472,47 +536,49 @@ window.Spiritz = window.Spiritz || {};
     {
       id: 'p6', nomor: 8, nama: 'Fajar Nugroho', foto: 'assets/pemain/fajar-nugroho.jpg', posisi: 'Small Forward', jenisKelamin: 'Laki-laki',
       tinggi: 191, berat: 84, wingspan: 197, kecepatanLari: 4.5, loncatanMaks: 67,
-      riwayatLaga: buatRiwayatLagaPemain(6, { starter: false, fg: 3, fga: 7, p3: 1, p3a: 3, ft: 1, fta: 2, reb: 3, ast: 2, stl: 1, blk: 0, to: 1 })
+      riwayatLaga: buatRiwayatLagaPemain('p6', 6, { starter: false, fg: 3, fga: 7, p3: 1, p3a: 3, ft: 1, fta: 2, reb: 3, ast: 2, stl: 1, blk: 0, to: 1 })
     },
     {
       id: 'p7', nomor: 7, nama: 'Galih Ramadhan', foto: 'assets/pemain/galih-ramadhan.jpg', posisi: 'Point Guard', jenisKelamin: 'Laki-laki',
       tinggi: 180, berat: 74, wingspan: 186, kecepatanLari: 4.1, loncatanMaks: 69,
-      riwayatLaga: buatRiwayatLagaPemain(7, { starter: false, fg: 3, fga: 7, p3: 1, p3a: 2, ft: 1, fta: 1, reb: 2, ast: 3, stl: 1, blk: 0, to: 1 })
+      riwayatLaga: buatRiwayatLagaPemain('p7', 7, { starter: false, fg: 3, fga: 7, p3: 1, p3a: 2, ft: 1, fta: 1, reb: 2, ast: 3, stl: 1, blk: 0, to: 1 })
     },
     {
       id: 'p8', nomor: 12, nama: 'Hendra Kusuma', foto: 'assets/pemain/hendra-kusuma.jpg', posisi: 'Shooting Guard', jenisKelamin: 'Laki-laki',
       tinggi: 188, berat: 80, wingspan: 194, kecepatanLari: 4.4, loncatanMaks: 65,
-      riwayatLaga: buatRiwayatLagaPemain(8, { starter: false, cadanganSering: true, fg: 2, fga: 6, p3: 1, p3a: 3, ft: 1, fta: 1, reb: 2, ast: 1, stl: 1, blk: 0, to: 1 })
+      riwayatLaga: buatRiwayatLagaPemain('p8', 8, { starter: false, cadanganSering: true, fg: 2, fga: 6, p3: 1, p3a: 3, ft: 1, fta: 1, reb: 2, ast: 1, stl: 1, blk: 0, to: 1 })
     },
     {
       id: 'p9', nomor: 9, nama: 'Kevin Wijaya', foto: 'assets/pemain/kevin-wijaya.jpg', posisi: 'Small Forward', jenisKelamin: 'Laki-laki',
       tinggi: 192, berat: 85, wingspan: 198, kecepatanLari: 4.6, loncatanMaks: 64,
-      riwayatLaga: buatRiwayatLagaPemain(9, { starter: false, fg: 2, fga: 6, p3: 1, p3a: 3, ft: 1, fta: 2, reb: 3, ast: 1, stl: 1, blk: 0, to: 1 })
+      riwayatLaga: buatRiwayatLagaPemain('p9', 9, { starter: false, fg: 2, fga: 6, p3: 1, p3a: 3, ft: 1, fta: 2, reb: 3, ast: 1, stl: 1, blk: 0, to: 1 })
     },
     {
       id: 'p10', nomor: 11, nama: 'Raka Aditya', foto: 'assets/pemain/raka-aditya.jpg', posisi: 'Shooting Guard', jenisKelamin: 'Laki-laki',
       tinggi: 187, berat: 79, wingspan: 193, kecepatanLari: 4.3, loncatanMaks: 67,
-      riwayatLaga: buatRiwayatLagaPemain(10, { starter: false, fg: 3, fga: 7, p3: 1, p3a: 2, ft: 1, fta: 1, reb: 2, ast: 2, stl: 1, blk: 0, to: 1 })
+      riwayatLaga: buatRiwayatLagaPemain('p10', 10, { starter: false, fg: 3, fga: 7, p3: 1, p3a: 2, ft: 1, fta: 1, reb: 2, ast: 2, stl: 1, blk: 0, to: 1 })
     },
     {
       id: 'p11', nomor: 21, nama: 'Rizky Maulana', foto: 'assets/pemain/rizky-maulana.jpg', posisi: 'Power Forward', jenisKelamin: 'Laki-laki',
       tinggi: 201, berat: 95, wingspan: 208, kecepatanLari: 4.6, loncatanMaks: 64,
-      riwayatLaga: []
+      riwayatLaga: [
+        { idPertandingan: 'm1', peran: 'Cadangan', status: 'Tidak turun', fg: null, fga: null, p3: null, p3a: null, ft: null, fta: null, reb: null, ast: null, stl: null, blk: null, to: null }
+      ]
     },
     {
       id: 'p12', nomor: 3, nama: 'Rizky Pratama', foto: 'assets/pemain/rizky-pratama.jpg', posisi: 'Point Guard', jenisKelamin: 'Laki-laki',
       tinggi: 182, berat: 75, wingspan: 188, kecepatanLari: 4.2, loncatanMaks: 68,
-      riwayatLaga: buatRiwayatLagaPemain(12, { starter: false, fg: 3, fga: 7, p3: 1, p3a: 2, ft: 2, fta: 2, reb: 2, ast: 4, stl: 2, blk: 0, to: 1 })
+      riwayatLaga: buatRiwayatLagaPemain('p12', 12, { starter: false, fg: 3, fga: 7, p3: 1, p3a: 2, ft: 2, fta: 2, reb: 2, ast: 4, stl: 2, blk: 0, to: 1 })
     },
     {
       id: 'p13', nomor: 23, nama: 'Satria Mahendra', foto: 'assets/pemain/satria-mahendra.jpg', posisi: 'Center', jenisKelamin: 'Laki-laki',
       tinggi: 203, berat: 101, wingspan: 210, kecepatanLari: 5.0, loncatanMaks: 60,
-      riwayatLaga: buatRiwayatLagaPemain(13, { starter: false, fg: 4, fga: 7, p3: 0, p3a: 0, ft: 1, fta: 2, reb: 7, ast: 1, stl: 0, blk: 1, to: 2 })
+      riwayatLaga: buatRiwayatLagaPemain('p13', 13, { starter: false, fg: 4, fga: 7, p3: 0, p3a: 0, ft: 1, fta: 2, reb: 7, ast: 1, stl: 0, blk: 1, to: 2 })
     },
     {
       id: 'p14', nomor: 13, nama: 'Teguh Santoso', foto: 'assets/pemain/teguh-santoso.jpg', posisi: 'Power Forward', jenisKelamin: 'Laki-laki',
       tinggi: 195, berat: 90, wingspan: 201, kecepatanLari: 4.7, loncatanMaks: 61,
-      riwayatLaga: buatRiwayatLagaPemain(14, { starter: false, fg: 2, fga: 5, p3: 0, p3a: 1, ft: 1, fta: 2, reb: 4, ast: 1, stl: 0, blk: 1, to: 1 })
+      riwayatLaga: buatRiwayatLagaPemain('p14', 14, { starter: false, fg: 2, fga: 5, p3: 0, p3a: 1, ft: 1, fta: 2, reb: 4, ast: 1, stl: 0, blk: 1, to: 1 })
     },
     {
       id: 'p15', nomor: 33, nama: 'Yoga Permana', foto: 'assets/pemain/yoga-permana.jpg', posisi: 'Center', jenisKelamin: 'Laki-laki',
@@ -922,7 +988,7 @@ window.Spiritz = window.Spiritz || {};
     { kode: 'E', judul: 'Tidak direkomendasikan', deskripsi: 'Belum memenuhi standar tim.' }
   ];
 
-  var STORAGE_KEY = 'spiritz_data_v16';
+  var STORAGE_KEY = 'spiritz_data_v18';
 
   function cloneDeep(obj) {
     return JSON.parse(JSON.stringify(obj));

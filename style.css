@@ -2191,6 +2191,12 @@ select:focus-visible,
   padding-top: var(--spacing-1);
 }
 
+.pl03-table-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-2);
+}
+
 .pl03-table-card {
   background: var(--warna-white-50);
   border: 1px solid var(--warna-white-400);
@@ -2207,7 +2213,8 @@ select:focus-visible,
 
 .pl03-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .pl03-table thead th {
@@ -2235,6 +2242,15 @@ select:focus-visible,
   white-space: normal;
 }
 
+.pl03-table thead th.pl03-th-aksi {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: var(--warna-white-100);
+  border-left: 1px solid var(--warna-white-400);
+  border-right: none;
+}
+
 .pl03-table tbody td {
   padding: var(--spacing-3) var(--spacing-2);
   border-top: 1px solid var(--warna-white-400);
@@ -2243,11 +2259,40 @@ select:focus-visible,
   font-variant-numeric: tabular-nums;
 }
 
+.pl03-table tbody tr:first-child td {
+  border-top: none;
+}
+
 .pl03-table tbody td.pl03-td-info {
   padding-left: var(--spacing-4);
   padding-right: var(--spacing-4);
   min-width: 170px;
   border-right: 1px solid var(--warna-white-400);
+}
+
+.pl03-lawan-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  color: var(--warna-tambahan-neutral-950);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  text-align: left;
+  text-decoration: none;
+}
+
+.pl03-lawan-link:hover,
+.pl03-table tbody tr.pl03-row-clickable:hover .pl03-lawan-link {
+  text-decoration: underline;
+}
+
+.pl03-lawan-link:focus-visible {
+  outline: 2px solid var(--warna-orange-600);
+  outline-offset: 2px;
+  border-radius: var(--radius-2xs);
 }
 
 .pl03-table tbody td.pl03-td-role {
@@ -2279,6 +2324,10 @@ select:focus-visible,
 }
 
 .pl03-table tbody td.pl03-td-aksi {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  background: var(--warna-white-50);
   text-align: center;
   border-left: 1px solid var(--warna-white-400);
   padding: var(--spacing-3);
@@ -2292,7 +2341,8 @@ select:focus-visible,
   transition: background-color 150ms ease;
 }
 
-.pl03-table tbody tr.pl03-row-clickable:hover td {
+.pl03-table tbody tr.pl03-row-clickable:hover td,
+.pl03-table tbody tr.pl03-row-clickable:hover td.pl03-td-aksi {
   background: var(--warna-white-100);
 }
 

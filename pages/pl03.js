@@ -314,7 +314,9 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         var infoCell =
           '<td class="pl03-td-info">' +
             '<div class="text-caption-semibold">' + utils.formatTanggal(g.tanggal, false) + '</div>' +
-            '<div class="text-body-small-semibold">' + g.lawan + '</div>' +
+            '<button type="button" class="pl03-lawan-link text-body-small-semibold" data-detail-laga="' + g.idPertandingan + '" data-testid="link-lawan-' + g.idPertandingan + '" data-track="PL03 Lawan ' + g.lawan + '">' +
+              '<span>' + g.lawan + '</span><span aria-hidden="true">›</span>' +
+            '</button>' +
             '<div class="text-caption text-muted">' + g.tempat + ' · ' + g.jenis + '</div>' +
           '</td>' +
           '<td class="pl03-td-role text-body-small">' + g.peran + '</td>' +
@@ -387,41 +389,44 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           '</div>';
 
       var tabelHtml =
-        '<div class="pl03-table-card">' +
-          '<div class="pl03-table-scroll">' +
-            '<table class="pl03-table">' +
-              '<thead>' +
-                '<tr class="text-caption">' +
-                  '<th rowspan="3" class="pl03-th-left">Informasi Pertandingan</th>' +
-                  '<th colspan="2">Peran di Pertandingan</th>' +
-                  '<th colspan="11">Serangan</th>' +
-                  '<th colspan="3">Pertahanan</th>' +
-                  '<th>Kesalahan</th>' +
-                  '<th rowspan="3">Aksi</th>' +
-                '</tr>' +
-                '<tr class="text-caption">' +
-                  '<th colspan="2"></th>' +
-                  '<th colspan="2" class="pl03-th-wrap">Point dan Assist</th>' +
-                  '<th colspan="3" class="pl03-th-wrap">Tembakan Lapangan (FG)</th>' +
-                  '<th colspan="3" class="pl03-th-wrap">Tembakan 3 Poin (3P)</th>' +
-                  '<th colspan="3" class="pl03-th-wrap">Lemparan Bebas (FT)</th>' +
-                  '<th colspan="3"></th>' +
-                  '<th></th>' +
-                '</tr>' +
-                '<tr class="text-caption">' +
-                  '<th class="pl03-th-wrap">Status Lineup</th><th class="pl03-th-wrap">Status Bermain</th>' +
-                  '<th>Point</th><th>Assist</th>' +
-                  '<th>FG</th><th>FGA</th><th>FG%</th>' +
-                  '<th>3P</th><th>3PA</th><th>3P%</th>' +
-                  '<th>FT</th><th>FTA</th><th>FT%</th>' +
-                  '<th>Rebound</th><th>Steal</th><th>Block</th>' +
-                  '<th>Turnover</th>' +
-                '</tr>' +
-              '</thead>' +
-              '<tbody>' + barisHtml + '</tbody>' +
-            '</table>' +
+        '<div class="pl03-table-section">' +
+          '<div class="text-body-small text-muted">Pilih pertandingan untuk melihat statistik lengkapnya.</div>' +
+          '<div class="pl03-table-card">' +
+            '<div class="pl03-table-scroll">' +
+              '<table class="pl03-table">' +
+                '<thead>' +
+                  '<tr class="text-caption">' +
+                    '<th rowspan="3" class="pl03-th-left">Informasi Pertandingan</th>' +
+                    '<th colspan="2">Peran di Pertandingan</th>' +
+                    '<th colspan="11">Serangan</th>' +
+                    '<th colspan="3">Pertahanan</th>' +
+                    '<th>Kesalahan</th>' +
+                    '<th rowspan="3" class="pl03-th-aksi">Aksi</th>' +
+                  '</tr>' +
+                  '<tr class="text-caption">' +
+                    '<th colspan="2"></th>' +
+                    '<th colspan="2" class="pl03-th-wrap">Point dan Assist</th>' +
+                    '<th colspan="3" class="pl03-th-wrap">Tembakan Lapangan (FG)</th>' +
+                    '<th colspan="3" class="pl03-th-wrap">Tembakan 3 Poin (3P)</th>' +
+                    '<th colspan="3" class="pl03-th-wrap">Lemparan Bebas (FT)</th>' +
+                    '<th colspan="3"></th>' +
+                    '<th></th>' +
+                  '</tr>' +
+                  '<tr class="text-caption">' +
+                    '<th class="pl03-th-wrap">Status Lineup</th><th class="pl03-th-wrap">Status Bermain</th>' +
+                    '<th>Point</th><th>Assist</th>' +
+                    '<th>FG</th><th>FGA</th><th>FG%</th>' +
+                    '<th>3P</th><th>3PA</th><th>3P%</th>' +
+                    '<th>FT</th><th>FTA</th><th>FT%</th>' +
+                    '<th>Rebound</th><th>Steal</th><th>Block</th>' +
+                    '<th>Turnover</th>' +
+                  '</tr>' +
+                '</thead>' +
+                '<tbody>' + barisHtml + '</tbody>' +
+              '</table>' +
+            '</div>' +
+            footerTabelHtml +
           '</div>' +
-          footerTabelHtml +
         '</div>';
 
       isiUtamaHtml = ringkasanHtml + tabelHtml;
