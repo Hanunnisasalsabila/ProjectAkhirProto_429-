@@ -349,11 +349,12 @@ window.Spiritz = window.Spiritz || {};
         callback = o.onMount || onMount;
         if (o.wide) modalCls += ' modal-wide';
         if (o.closable === false) closable = false;
+        var actions = o.actionsHtml || o.footerHtml || '';
         innerHtml =
           (o.title ? '<h3 class="card-title text-h4">' + o.title + '</h3>' : '') +
           (o.subtitle ? '<p class="card-subtitle text-body-small">' + o.subtitle + '</p>' : '') +
           (o.bodyHtml || '') +
-          (o.actionsHtml ? '<div class="modal-actions">' + o.actionsHtml + '</div>' : '');
+          (actions ? '<div class="modal-actions">' + actions + '</div>' : '');
       }
 
       root.innerHTML =

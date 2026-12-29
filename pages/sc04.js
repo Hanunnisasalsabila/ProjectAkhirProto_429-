@@ -381,9 +381,14 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var mediaHtml = mPotong.length === 0
       ? '<div class="text-body-small text-muted">Belum ada file foto atau video pada kategori ini.</div>'
       : '<div class="pl05-media-grid">' + mPotong.map(function (m) {
+          var thumbHtml = (m.jenis === 'Foto' && m.dataUrl)
+            ? '<div class="pl05-media-thumb"><img class="sc01-media-thumb-img" src="' + m.dataUrl + '" alt="' + m.nama + '" /></div>'
+            : ((m.jenis === 'Video' && m.thumbUrl)
+                ? '<div class="pl05-media-thumb"><img class="sc01-media-thumb-img" src="' + m.thumbUrl + '" alt="' + m.nama + '" /><span class="pl05-play-badge text-caption-semibold" aria-hidden="true">▶</span></div>'
+                : renderThumbSvg(m.jenis === 'Video'));
           return (
             '<button type="button" class="pl05-media-item" data-sc04-preview="' + m.id + '" data-testid="btn-media-' + m.id + '">' +
-              renderThumbSvg(m.jenis === 'Video') +
+              thumbHtml +
               '<span class="pl05-media-name text-caption-semibold">' + m.nama + '</span>' +
             '</button>'
           );
@@ -623,11 +628,21 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         var mid = btn.getAttribute('data-sc04-preview');
         var item = semuaMedia.find(function (m) { return m.id === mid; });
         if (!item) return;
+        window.Spiritz.mediaUrls = window.Spiritz.mediaUrls || {};
+        var videoSrc = window.Spiritz.mediaUrls[item.id] || item.videoUrl || '';
+        var isiHtml = (item.jenis === 'Foto' && item.dataUrl)
+          ? '<div class="media-preview-stage"><img class="media-preview-img" src="' + item.dataUrl + '" alt="' + item.nama + '" /></div>'
+          : ((item.jenis === 'Video' && videoSrc)
+              ? '<div class="media-preview-stage"><video class="media-preview-video" src="' + videoSrc + '"' + (item.thumbUrl ? ' poster="' + item.thumbUrl + '"' : '') + ' controls playsinline></video></div>'
+              : ((item.jenis === 'Video' && item.thumbUrl)
+                  ? '<div class="media-preview-stage"><img class="media-preview-img" src="' + item.thumbUrl + '" alt="' + item.nama + '" /></div>'
+                  : '<div class="pl05-modal-preview">' + renderThumbSvg(item.jenis === 'Video') + '</div>'));
         ui.Modal.open({
+          wide: true,
           title: item.nama,
           subtitle: item.jenis + ' · ' + (item.ukuran || 'File laporan scout'),
-          bodyHtml: '<div class="pl05-modal-preview">' + renderThumbSvg(item.jenis === 'Video') + '</div>',
-          footerHtml: ui.Button({ label: 'Tutup', variant: 'primary', size: 'M', id: 'sc04-tutup-media', testId: 'btn-tutup-media' }),
+          bodyHtml: isiHtml,
+          actionsHtml: ui.Button({ label: 'Tutup', variant: 'primary', size: 'M', id: 'sc04-tutup-media', testId: 'btn-tutup-media' }),
           onMount: function (overlay) {
             var btnTutup = overlay.querySelector('#sc04-tutup-media');
             if (btnTutup) btnTutup.addEventListener('click', function () { ui.Modal.close(); });
@@ -766,7 +781,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       ui.Modal.open({
         title: 'Kirim rekomendasi ke pelatih?',
         subtitle: 'Setelah dikirim, rekomendasi Grade ' + infoGrade.kode + ' untuk ' + calon.nama + ' akan langsung dapat dibaca pelatih dan tidak dapat diubah lagi.',
-        footerHtml:
+        actionsHtml:
           ui.Button({ label: 'Batal', variant: 'secondary', size: 'M', id: 'sc04-modal-batal', testId: 'btn-batal-kirim' }) +
           ui.Button({ label: 'Ya, Kirim Rekomendasi', variant: 'primary', size: 'M', id: 'sc04-modal-konfirmasi', testId: 'btn-konfirmasi-kirim' }),
         onMount: function (overlay) {

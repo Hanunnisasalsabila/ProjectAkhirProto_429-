@@ -37,29 +37,23 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     });
   }
 
-  function cariPemain(roster, nomorFallback, idxFallback) {
-    return roster.find(function (p) { return Number(p.nomor) === nomorFallback; }) || roster[idxFallback] || roster[0];
+  function jamSekarangTitik() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0');
   }
 
-  // Mulai sesi live dari data Wizard ST01-A
+  function perbaruiWaktuTersimpanSesi() {
+    if (sesi && sesi.online) {
+      sesi.waktuTersimpan = jamSekarangTitik();
+    }
+  }
+
+  // Mulai sesi live dari data Wizard ST01-A (Riwayat Catatan mulai kosong)
   function mulaiSesi(cfg) {
     var timSendiri = urutNomor(cfg.starterSendiri).map(function (p) { return salinPemainLive(p, 'Starter', true); })
       .concat(urutNomor(cfg.cadanganSendiri).map(function (p) { return salinPemainLive(p, 'Cadangan', false); }));
     var timLawan = urutNomor(cfg.starterLawan).map(function (p) { return salinPemainLive(p, 'Starter', true); })
       .concat(urutNomor(cfg.cadanganLawan).map(function (p) { return salinPemainLive(p, 'Cadangan', false); }));
-
-    var sDimas = cariPemain(timSendiri, 14, 3);
-    var sAndi = cariPemain(timSendiri, 4, 0);
-    var lSatria = cariPemain(timLawan, 6, 1);
-    var lAldi = cariPemain(timLawan, 3, 0);
-    var lDhani = cariPemain(timLawan, 9, 2);
-
-    var riwayatAwal = [];
-    if (sDimas) riwayatAwal.push({ id: 'lg_init_1', waktu: '20:41', tim: 'sendiri', playerId: sDimas.id, nomor: sDimas.nomor, nama: sDimas.nama, kejadian: '3P Masuk', tersimpan: true, diubah: false, dihapus: false });
-    if (lSatria) riwayatAwal.push({ id: 'lg_init_2', waktu: '20:40', tim: 'lawan', playerId: lSatria.id, nomor: lSatria.nomor, nama: lSatria.nama, kejadian: 'Rebound', tersimpan: true, diubah: false, dihapus: false });
-    if (sAndi) riwayatAwal.push({ id: 'lg_init_3', waktu: '20:38', tim: 'sendiri', playerId: sAndi.id, nomor: sAndi.nomor, nama: sAndi.nama, kejadian: 'Assist', tersimpan: true, diubah: false, dihapus: false });
-    if (lAldi) riwayatAwal.push({ id: 'lg_init_4', waktu: '20:36', tim: 'lawan', playerId: lAldi.id, nomor: lAldi.nomor, nama: lAldi.nama, kejadian: 'FG Gagal', tersimpan: true, diubah: false, dihapus: false });
-    if (lDhani) riwayatAwal.push({ id: 'lg_init_5', waktu: '20:35', tim: 'lawan', playerId: lDhani.id, nomor: lDhani.nomor, nama: lDhani.nama, kejadian: 'Steal', tersimpan: true, diubah: false, dihapus: false });
 
     sesi = {
       tanggal: cfg.tanggal,
@@ -67,6 +61,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       tempat: cfg.tempat,
       jenis: cfg.jenis,
       online: true,
+      waktuTersimpan: jamSekarangTitik(),
       terpilih: null, // { tim: 'sendiri'|'lawan', id }
       editLogId: null,
       editPemainKey: '',
@@ -76,7 +71,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       baruDicatatId: null,
       timSendiri: timSendiri,
       timLawan: timLawan,
-      riwayat: riwayatAwal
+      riwayat: []
     };
   }
 
@@ -298,6 +293,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           pIn.diLapangan = true;
           pIn.pernahTurun = true;
           if (sesi.terpilih && sesi.terpilih.id === pOut.id) sesi.terpilih = null;
+          perbaruiWaktuTersimpanSesi();
           sudahGanti = true;
           pesanSub = 'Pergantian dicatat: #' + pOut.nomor + ' ' + pOut.nama + ' keluar, #' + pIn.nomor + ' ' + pIn.nama + ' masuk. Pilih pemain berikutnya atau tutup dengan Selesai.';
           keluarId = null;
@@ -504,7 +500,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var syncStatusHtml =
       '<button type="button" class="sync-status-btn text-body-small-semibold' + (tampilOffline ? ' is-offline' : '') + '" id="btn-simulasi-koneksi" data-testid="btn-toggle-koneksi" data-track="ST01 Toggle Koneksi" title="Klik untuk simulasi koneksi offline / online">' +
         ui.icon(tampilOffline ? 'clock' : 'cloudCheck', 20) +
-        '<span>' + (tampilOffline ? 'Belum tersimpan (' + belumTersimpan + ')' : 'Tersimpan') + '</span>' +
+        '<span>' + (tampilOffline ? 'Belum tersimpan (' + belumTersimpan + ')' : 'Tersimpan · ' + (sesi.waktuTersimpan || jamSekarangTitik())) + '</span>' +
       '</button>';
 
     var eventReadyCls = pemainDipilih ? 'btn-event-ready' : '';
@@ -683,6 +679,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         } else {
           sesi.terpilih = { tim: p[0], id: p[1] };
         }
+        perbaruiWaktuTersimpanSesi();
         renderLive(container);
       });
     });
@@ -710,6 +707,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         sesi.pesanRiwayat = kj + ' dicatat untuk #' + pemainDipilih.nomor + ' ' + pemainDipilih.nama + ' (' + labelTim + ')';
         sesi.pesanRiwayatTipe = 'success';
         sesi.terpilih = null;
+        perbaruiWaktuTersimpanSesi();
         renderLive(container);
       });
     });
@@ -724,6 +722,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       sesi.online = !sesi.online;
       if (sesi.online) {
         sesi.riwayat.forEach(function (r) { r.tersimpan = true; });
+        perbaruiWaktuTersimpanSesi();
         sesi.pesanRiwayat = 'Koneksi pulih. Semua catatan yang tertunda berhasil disimpan.';
         sesi.pesanRiwayatTipe = 'success';
       } else {
@@ -743,6 +742,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         sesi.editPemainKey = item.tim + ':' + item.playerId;
         sesi.editKejadianTemp = item.kejadian;
         sesi.pesanRiwayat = '';
+        perbaruiWaktuTersimpanSesi();
         renderLive(container);
       });
     });
@@ -752,6 +752,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     if (selPemainEdit) {
       selPemainEdit.addEventListener('change', function (e) {
         sesi.editPemainKey = e.target.value;
+        perbaruiWaktuTersimpanSesi();
         renderLive(container);
       });
     }
@@ -760,6 +761,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     container.querySelectorAll('[data-edit-kj]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         sesi.editKejadianTemp = btn.getAttribute('data-edit-kj');
+        perbaruiWaktuTersimpanSesi();
         renderLive(container);
       });
     });
@@ -796,6 +798,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           sesi.baruDicatatId = null;
           sesi.pesanRiwayat = 'Catatan ' + item.waktu + ' diubah menjadi #' + item.nomor + ' ' + item.nama + ' · ' + item.kejadian;
           sesi.pesanRiwayatTipe = 'success';
+          perbaruiWaktuTersimpanSesi();
         }
         sesi.editLogId = null;
         renderLive(container);
@@ -823,6 +826,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
               sesi.baruDicatatId = null;
               sesi.pesanRiwayat = 'Catatan ' + item.waktu + ' (' + item.kejadian + ' · #' + item.nomor + ' ' + item.nama + ') dihapus';
               sesi.pesanRiwayatTipe = 'neutral';
+              perbaruiWaktuTersimpanSesi();
               tutup();
               renderLive(container);
             });

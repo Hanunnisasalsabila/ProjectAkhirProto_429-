@@ -12,15 +12,27 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   var stateDaftar = { cari: '', jenis: 'Semua', halaman: 1, perHalaman: 7 };
   var stateHasil = { matchId: 'm1', tab: 'sendiri' };
 
+  function jamSekarangTitik() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function perbaruiWaktuSimpanWiz() {
+    wiz.waktuTersimpan = jamSekarangTitik();
+    var el = document.getElementById('st01a-saved-time');
+    if (el) el.textContent = '✓ Tersimpan otomatis · ' + wiz.waktuTersimpan;
+  }
+
   var wiz = {
     langkah: 1,
-    tanggal: '2026-11-19',
+    tanggal: '',
     lawanId: '',
     lawanNama: '',
     lawanInput: '',
     lawanDropdownBuka: false,
     tempat: '',
     jenis: '',
+    waktuTersimpan: jamSekarangTitik(),
     errorLangkah1: [],
     timSendiriPeran: {},
     timLawanRoster: [],
@@ -30,13 +42,14 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
   function inisialisasiWizardBaru() {
     wiz.langkah = 1;
-    wiz.tanggal = '2026-11-19';
+    wiz.tanggal = '';
     wiz.lawanId = '';
     wiz.lawanNama = '';
     wiz.lawanInput = '';
     wiz.lawanDropdownBuka = false;
     wiz.tempat = '';
     wiz.jenis = '';
+    wiz.waktuTersimpan = jamSekarangTitik();
     wiz.errorLangkah1 = [];
     wiz.timSendiriPeran = {};
     wiz.timLawanRoster = [];
@@ -492,7 +505,10 @@ window.Spiritz.pages = window.Spiritz.pages || {};
               (errJenis ? '<span class="error-text text-caption">Jenis pertandingan wajib dipilih</span>' : '') +
             '</div>' +
 
-            '<div class="text-caption text-muted">Isian yang sudah diisi tetap tersimpan jika persiapan terputus.</div>'
+            '<div class="flex-between">' +
+              '<span class="text-caption text-muted">Isian yang sudah diisi tetap tersimpan jika persiapan terputus.</span>' +
+              '<span class="text-caption-semibold text-success" id="st01a-saved-time">✓ Tersimpan otomatis · ' + (wiz.waktuTersimpan || jamSekarangTitik()) + '</span>' +
+            '</div>'
         }) +
 
         '<div class="flex-between">' +
@@ -502,10 +518,16 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
       document.getElementById('w1-tgl').addEventListener('input', function (e) {
         wiz.tanggal = e.target.value;
+        perbaruiWaktuSimpanWiz();
+        if (wiz.tanggal && wiz.errorLangkah1.indexOf('tanggal') !== -1) {
+          wiz.errorLangkah1 = wiz.errorLangkah1.filter(function (k) { return k !== 'tanggal'; });
+          renderWizard(container);
+        }
       });
 
       document.getElementById('w1-tempat').addEventListener('input', function (e) {
         wiz.tempat = e.target.value;
+        perbaruiWaktuSimpanWiz();
       });
 
       var inpLawan = document.getElementById('w1-lawan-input');
@@ -521,6 +543,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       inpLawan.addEventListener('input', function (e) {
         wiz.lawanInput = e.target.value;
         wiz.lawanDropdownBuka = true;
+        perbaruiWaktuSimpanWiz();
         var cocok = window.Spiritz.data.timLawan.find(function (t) {
           return t.nama.toLowerCase() === wiz.lawanInput.trim().toLowerCase();
         });
@@ -552,6 +575,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             if (gantiLawan) muatRosterLawan(obj.id);
           }
           wiz.lawanDropdownBuka = false;
+          perbaruiWaktuSimpanWiz();
           renderWizard(container);
         });
       });
@@ -603,6 +627,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         btn.addEventListener('click', function () {
           wiz.jenis = btn.getAttribute('data-w1-jenis');
           wiz.lawanDropdownBuka = false;
+          perbaruiWaktuSimpanWiz();
           renderWizard(container);
         });
       });

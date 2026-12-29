@@ -13,11 +13,16 @@ window.Spiritz = window.Spiritz || {};
 window.Spiritz.pages = window.Spiritz.pages || {};
 
 (function () {
+  function jamSekarang() {
+    var d = new Date();
+    return String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0');
+  }
+
   var state = {
     calonId: 'c3',
     tab: 'profil',
     subStat: 'per_laga',
-    waktuSimpan: '16.28',
+    waktuSimpan: jamSekarang(),
     filterMedia: 'Semua',
     halMedia: 1,
     perHalMedia: 6,
@@ -52,9 +57,124 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     return courtSvg + playHtml;
   }
 
-  function perbaruiWaktuSimpan() {
-    var d = new Date();
-    state.waktuSimpan = String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0');
+  function renderMediaVisual(m, ukuranBesar) {
+    var playCls = ukuranBesar ? 'sc01-play-lg text-h4' : 'sc01-play-sm text-caption-semibold';
+    if (m.jenis === 'Foto' && m.dataUrl) {
+      return '<img class="sc01-media-thumb-img" src="' + m.dataUrl + '" alt="' + m.nama + '" />';
+    }
+    if (m.jenis === 'Video' && m.thumbUrl) {
+      return '<img class="sc01-media-thumb-img" src="' + m.thumbUrl + '" alt="' + m.nama + '" /><span class="' + playCls + '" aria-hidden="true">▶</span>';
+    }
+    return renderThumbSvg(m.jenis === 'Video', ukuranBesar);
+  }
+
+  function bukaPratinjauMedia(item) {
+    var ui = window.Spiritz.ui;
+    if (!item) return;
+    window.Spiritz.mediaUrls = window.Spiritz.mediaUrls || {};
+    var videoSrc = window.Spiritz.mediaUrls[item.id] || item.videoUrl || '';
+    var isiHtml = '';
+    if (item.jenis === 'Foto' && item.dataUrl) {
+      isiHtml = '<div class="media-preview-stage"><img class="media-preview-img" src="' + item.dataUrl + '" alt="' + item.nama + '" /></div>';
+    } else if (item.jenis === 'Video' && videoSrc) {
+      isiHtml = '<div class="media-preview-stage"><video class="media-preview-video" src="' + videoSrc + '"' + (item.thumbUrl ? ' poster="' + item.thumbUrl + '"' : '') + ' controls playsinline></video></div>';
+    } else if (item.jenis === 'Video' && item.thumbUrl) {
+      isiHtml = '<div class="media-preview-stage"><img class="media-preview-img" src="' + item.thumbUrl + '" alt="' + item.nama + '" /></div>';
+    } else {
+      isiHtml = '<div class="media-preview-stage">' + renderThumbSvg(item.jenis === 'Video', true) + '</div>';
+    }
+    ui.Modal.open({
+      wide: true,
+      title: item.nama,
+      subtitle: item.jenis + (item.ukuran ? ' · ' + item.ukuran : ''),
+      bodyHtml: isiHtml,
+      actionsHtml: ui.Button({ label: 'Tutup', variant: 'primary', size: 'M', id: 'sc01-tutup-pratinjau', testId: 'btn-tutup-pratinjau' }),
+      onMount: function (box, tutup) {
+        var btn = box.querySelector('#sc01-tutup-pratinjau');
+        if (btn) btn.addEventListener('click', tutup);
+      }
+    });
+  }
+
+  function bacaFotoTerkompres(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      var raw = ev.target.result;
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var maxW = 960;
+          var w = img.naturalWidth || img.width;
+          var h = img.naturalHeight || img.height;
+          if (w > maxW) {
+            h = Math.round(h * (maxW / w));
+            w = maxW;
+          }
+          var canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          cb(canvas.toDataURL('image/jpeg', 0.8));
+        } catch (err) {
+          cb(raw);
+        }
+      };
+      img.onerror = function () { cb(raw); };
+      img.src = raw;
+    };
+    reader.onerror = function () { cb(''); };
+    reader.readAsDataURL(file);
+  }
+
+  function buatThumbVideo(file, itemId, cb) {
+    window.Spiritz.mediaUrls = window.Spiritz.mediaUrls || {};
+    var blobUrl = '';
+    try {
+      blobUrl = URL.createObjectURL(file);
+      window.Spiritz.mediaUrls[itemId] = blobUrl;
+    } catch (e) {
+      cb('');
+      return;
+    }
+    var video = document.createElement('video');
+    video.preload = 'metadata';
+    video.muted = true;
+    video.playsInline = true;
+    var selesai = false;
+    function akhiri(thumb) {
+      if (selesai) return;
+      selesai = true;
+      video.removeAttribute('src');
+      cb(thumb || '');
+    }
+    video.onloadeddata = function () {
+      try {
+        var vw = video.videoWidth || 640;
+        var vh = video.videoHeight || 360;
+        var maxW = 640;
+        if (vw > maxW) {
+          vh = Math.round(vh * (maxW / vw));
+          vw = maxW;
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = vw;
+        canvas.height = vh;
+        canvas.getContext('2d').drawImage(video, 0, 0, vw, vh);
+        akhiri(canvas.toDataURL('image/jpeg', 0.72));
+      } catch (err) {
+        akhiri('');
+      }
+    };
+    video.onerror = function () { akhiri(''); };
+    setTimeout(function () { akhiri(''); }, 2500);
+    video.src = blobUrl;
+  }
+
+  function perbaruiWaktuSimpan(calon) {
+    state.waktuSimpan = jamSekarang();
+    if (calon) calon.waktuSimpan = state.waktuSimpan;
+    var el = document.getElementById('sc01-saved-time');
+    if (el) el.textContent = '✓ Tersimpan otomatis · ' + state.waktuSimpan;
   }
 
   function formatAngkaInput(val) {
@@ -163,7 +283,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     if (calon.statusLaporan === 'belum_dimulai') {
       calon.statusLaporan = 'draf';
     }
-    perbaruiWaktuSimpan();
+    perbaruiWaktuSimpan(calon);
     if (window.Spiritz.storage) {
       window.Spiritz.storage.save();
     }
@@ -211,6 +331,11 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     }
 
     var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
+    if (!state.waktuSimpan) {
+      state.waktuSimpan = calon.waktuSimpan || jamSekarang();
+    } else if (params && params.calonId) {
+      state.waktuSimpan = calon.waktuSimpan || jamSekarang();
+    }
 
     if (params && params.modePerbaiki) {
       state.modePerbaiki = String(params.modePerbaiki);
@@ -748,18 +873,16 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         var rowsMediaHtml = mPotong.length === 0
           ? '<div class="text-body-small text-muted">Belum ada file pada kategori ini.</div>'
           : '<div class="sc01-media-list">' + mPotong.map(function (m) {
-              var thumbHtml = m.dataUrl && m.jenis === 'Foto'
-                ? '<img class="sc01-media-thumb-img" src="' + m.dataUrl + '" alt="' + m.nama + '" />'
-                : renderThumbSvg(m.jenis === 'Video', false);
+              var thumbHtml = renderMediaVisual(m, false);
               return (
                 '<div class="sc01-media-row">' +
-                  '<div class="sc01-media-row-left">' +
+                  '<button type="button" class="sc01-media-row-left sc01-media-row-trigger" data-pratinjau-sc01="' + m.id + '" data-testid="btn-pratinjau-media-' + m.id + '">' +
                     '<div class="sc01-media-mini-thumb">' + thumbHtml + '</div>' +
                     '<div class="flex-col-sm">' +
                       '<div class="text-body-small-semibold">' + m.nama + '</div>' +
                       '<div class="text-caption text-muted">' + m.jenis + '</div>' +
                     '</div>' +
-                  '</div>' +
+                  '</button>' +
                   '<div class="sc01-media-row-right">' +
                     '<span class="text-caption-semibold text-success">✓ Tersimpan</span>' +
                     ui.Button({
@@ -813,7 +936,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     var saveStatusHtml = jmlErr > 0
       ? '<span class="sc01-unsaved-pill text-caption-semibold"><span class="sc01-warn-tri" aria-hidden="true">▲</span> Belum tersimpan · ' + jmlErr + ' isian salah</span>'
-      : '<span class="text-caption-semibold text-success">✓ Tersimpan otomatis · ' + state.waktuSimpan + '</span>';
+      : '<span class="text-caption-semibold text-success" id="sc01-saved-time">✓ Tersimpan otomatis · ' + (state.waktuSimpan || jamSekarang()) + '</span>';
 
     var drafLabel = cek.adaIsian ? 'Draf · belum dikirim' : 'Draf · belum diisi';
 
@@ -875,6 +998,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         if (state.tab === 'statistik' && state.subStat === 'catat' && !state.catatLaga) {
           state.subStat = 'per_laga';
         }
+        perbaruiWaktuSimpan(calon);
         renderLaporan(container);
       });
     });
@@ -981,6 +1105,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       container.querySelectorAll('[data-substat]').forEach(function (b) {
         b.addEventListener('click', function () {
           state.subStat = b.getAttribute('data-substat');
+          perbaruiWaktuSimpan(calon);
           renderLaporan(container);
         });
       });
@@ -990,15 +1115,16 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         btnCatatBaru.addEventListener('click', function () {
           mulaiCatatBaru();
           state.subStat = 'catat';
+          perbaruiWaktuSimpan(calon);
           renderLaporan(container);
         });
       }
 
       if (state.subStat === 'catat' && state.catatLaga) {
-        document.getElementById('cl-tgl').addEventListener('input', function (e) { state.catatLaga.tanggal = e.target.value; });
-        document.getElementById('cl-lawan').addEventListener('input', function (e) { state.catatLaga.lawan = e.target.value; });
-        document.getElementById('cl-tempat').addEventListener('input', function (e) { state.catatLaga.tempat = e.target.value; });
-        document.getElementById('cl-jenis').addEventListener('change', function (e) { state.catatLaga.jenis = e.target.value; });
+        document.getElementById('cl-tgl').addEventListener('input', function (e) { state.catatLaga.tanggal = e.target.value; perbaruiWaktuSimpan(calon); });
+        document.getElementById('cl-lawan').addEventListener('input', function (e) { state.catatLaga.lawan = e.target.value; perbaruiWaktuSimpan(calon); });
+        document.getElementById('cl-tempat').addEventListener('input', function (e) { state.catatLaga.tempat = e.target.value; perbaruiWaktuSimpan(calon); });
+        document.getElementById('cl-jenis').addEventListener('change', function (e) { state.catatLaga.jenis = e.target.value; perbaruiWaktuSimpan(calon); });
 
         container.querySelectorAll('[data-cl-aksi]').forEach(function (b) {
           b.addEventListener('click', function () {
@@ -1016,6 +1142,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             else if (kj === 'Steal') c.stl++;
             else if (kj === 'Block') c.blk++;
             else if (kj === 'Turnover') c.to++;
+            simpanPerubahan(calon);
             renderLaporan(container);
           });
         });
@@ -1023,6 +1150,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         document.getElementById('cl-batal').addEventListener('click', function () {
           state.catatLaga = null;
           state.subStat = 'per_laga';
+          perbaruiWaktuSimpan(calon);
           renderLaporan(container);
         });
 
@@ -1071,15 +1199,36 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
           state.uploadError = null;
           calon.media = calon.media || [];
-          files.forEach(function (f) {
+          var sisaProses = files.length;
+          function selesaiSatu() {
+            sisaProses -= 1;
+            if (sisaProses <= 0) {
+              simpanPerubahan(calon);
+              if (state.tab === 'media') renderLaporan(container);
+            }
+          }
+
+          files.forEach(function (f, idxFile) {
             var adalahVideo = f.type.indexOf('video') === 0 || /\.(mp4|mov|webm)$/i.test(f.name);
             var mb = Math.max(0.1, f.size / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB';
-            calon.media.unshift({
-              id: 'med_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            var itemBaru = {
+              id: 'med_' + Date.now() + '_' + idxFile + '_' + Math.random().toString(36).slice(2, 6),
               jenis: adalahVideo ? 'Video' : 'Foto',
               nama: f.name,
               ukuran: mb
-            });
+            };
+            calon.media.unshift(itemBaru);
+            if (adalahVideo) {
+              buatThumbVideo(f, itemBaru.id, function (thumb) {
+                if (thumb) itemBaru.thumbUrl = thumb;
+                selesaiSatu();
+              });
+            } else {
+              bacaFotoTerkompres(f, function (dataUrl) {
+                if (dataUrl) itemBaru.dataUrl = dataUrl;
+                selesaiSatu();
+              });
+            }
           });
           state.pesanUpload = files.length + ' file berhasil disimpan.';
           state.halMedia = 1;
@@ -1088,10 +1237,19 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         });
       }
 
+      container.querySelectorAll('[data-pratinjau-sc01]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mid = btn.getAttribute('data-pratinjau-sc01');
+          var target = (calon.media || []).find(function (m) { return m.id === mid; });
+          bukaPratinjauMedia(target);
+        });
+      });
+
       container.querySelectorAll('[data-sc01-mfilter]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           state.filterMedia = btn.getAttribute('data-sc01-mfilter');
           state.halMedia = 1;
+          perbaruiWaktuSimpan(calon);
           renderLaporan(container);
         });
       });
@@ -1099,16 +1257,18 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       container.querySelectorAll('[data-media-page]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           state.halMedia = parseInt(btn.getAttribute('data-media-page'), 10);
+          perbaruiWaktuSimpan(calon);
           renderLaporan(container);
         });
       });
       var mPrev = document.getElementById('sc01-media-prev');
       if (mPrev) mPrev.addEventListener('click', function () {
-        if (state.halMedia > 1) { state.halMedia -= 1; renderLaporan(container); }
+        if (state.halMedia > 1) { state.halMedia -= 1; perbaruiWaktuSimpan(calon); renderLaporan(container); }
       });
       var mNext = document.getElementById('sc01-media-next');
       if (mNext) mNext.addEventListener('click', function () {
         state.halMedia += 1;
+        perbaruiWaktuSimpan(calon);
         renderLaporan(container);
       });
 
@@ -1120,7 +1280,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           ui.Modal.open({
             title: 'Hapus file ini?',
             subtitle: namaFile + ' akan dihapus dari laporan ' + calon.nama + '. Anda dapat mengunggahnya kembali kapan saja sebelum laporan dikirim.',
-            footerHtml:
+            actionsHtml:
               ui.Button({ label: 'Batal', variant: 'secondary', size: 'M', id: 'sc01-hapus-batal', testId: 'btn-batal-hapus-media' }) +
               ui.Button({ label: 'Hapus File', variant: 'primary', size: 'M', id: 'sc01-hapus-ok', testId: 'btn-konfirm-hapus-media' }),
             onMount: function (overlay) {
@@ -1148,6 +1308,11 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var ui = window.Spiritz.ui;
     if (params && params.calonId) state.calonId = params.calonId;
     var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
+    if (!state.waktuSimpan) {
+      state.waktuSimpan = calon.waktuSimpan || jamSekarang();
+    } else if (params && params.calonId) {
+      state.waktuSimpan = calon.waktuSimpan || jamSekarang();
+    }
     var cek = cekKelengkapan(calon);
     var stat = utils.hitungStatUmum(calon.riwayatLaga);
 
@@ -1367,13 +1532,13 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             '<div class="sc01-review-media-grid">' +
               calon.media.slice(0, 4).map(function (m) {
                 return (
-                  '<div class="sc01-review-media-card">' +
-                    '<div class="sc01-review-media-thumb">' + renderThumbSvg(m.jenis === 'Video', true) + '</div>' +
+                  '<button type="button" class="sc01-review-media-card sc01-review-media-btn" data-pratinjau-periksa="' + m.id + '" data-testid="btn-pratinjau-periksa-' + m.id + '">' +
+                    '<div class="sc01-review-media-thumb">' + renderMediaVisual(m, true) + '</div>' +
                     '<div class="flex-between">' +
                       '<span class="text-caption-semibold">' + m.nama + '</span>' +
                       '<span class="text-caption text-muted">' + m.jenis + '</span>' +
                     '</div>' +
-                  '</div>'
+                  '</button>'
                 );
               }).join('') +
             '</div>'
@@ -1458,13 +1623,21 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       });
     });
 
+    container.querySelectorAll('[data-pratinjau-periksa]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var mid = btn.getAttribute('data-pratinjau-periksa');
+        var target = (calon.media || []).find(function (m) { return m.id === mid; });
+        bukaPratinjauMedia(target);
+      });
+    });
+
     var btnKirim = document.getElementById('sc01-kirim');
     if (btnKirim && cek.semuaOk) {
       btnKirim.addEventListener('click', function () {
         ui.Modal.open({
           title: 'Kirim laporan ke pelatih?',
           subtitle: 'Laporan untuk ' + calon.nama + ' akan langsung dapat dibaca pelatih dan tidak dapat diubah lagi setelah dikirim.',
-          footerHtml:
+          actionsHtml:
             ui.Button({ label: 'Batal', variant: 'secondary', size: 'M', id: 'sc01-modal-batal', testId: 'btn-batal-kirim' }) +
             ui.Button({ label: 'Ya, Kirim Laporan', variant: 'primary', size: 'M', id: 'sc01-modal-konfirm', testId: 'btn-konfirmasi-kirim' }),
           onMount: function (overlay) {
@@ -1493,6 +1666,11 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var ui = window.Spiritz.ui;
     if (params && params.calonId) state.calonId = params.calonId;
     var calon = window.Spiritz.data.calonPemain.find(function (c) { return c.id === state.calonId; }) || window.Spiritz.data.calonPemain[0];
+    if (!state.waktuSimpan) {
+      state.waktuSimpan = calon.waktuSimpan || jamSekarang();
+    } else if (params && params.calonId) {
+      state.waktuSimpan = calon.waktuSimpan || jamSekarang();
+    }
 
     container.innerHTML =
       '<div class="page-header">' +

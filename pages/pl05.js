@@ -406,9 +406,14 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var mediaHtml = mPotong.length === 0
       ? '<div class="text-body-small text-muted">Belum ada file foto atau video pada kategori ini.</div>'
       : '<div class="pl05-media-grid">' + mPotong.map(function (m) {
+          var thumbHtml = (m.jenis === 'Foto' && m.dataUrl)
+            ? '<div class="pl05-media-thumb"><img class="sc01-media-thumb-img" src="' + m.dataUrl + '" alt="' + m.nama + '" /></div>'
+            : ((m.jenis === 'Video' && m.thumbUrl)
+                ? '<div class="pl05-media-thumb"><img class="sc01-media-thumb-img" src="' + m.thumbUrl + '" alt="' + m.nama + '" /><span class="pl05-play-badge text-caption-semibold" aria-hidden="true">▶</span></div>'
+                : renderThumbSvg(m.jenis === 'Video'));
           return (
             '<button type="button" class="pl05-media-item" data-pratinjau-media="' + m.id + '" data-testid="btn-media-' + m.id + '">' +
-              renderThumbSvg(m.jenis === 'Video') +
+              thumbHtml +
               '<span class="pl05-media-name text-caption-semibold">' + m.nama + '</span>' +
             '</button>'
           );
@@ -602,14 +607,23 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         var mid = btn.getAttribute('data-pratinjau-media');
         var file = semuaMedia.find(function (x) { return x.id === mid; });
         if (!file) return;
+        window.Spiritz.mediaUrls = window.Spiritz.mediaUrls || {};
+        var videoSrc = window.Spiritz.mediaUrls[file.id] || file.videoUrl || '';
+        var isiHtml = (file.jenis === 'Foto' && file.dataUrl)
+          ? '<div class="media-preview-stage"><img class="media-preview-img" src="' + file.dataUrl + '" alt="' + file.nama + '" /></div>'
+          : ((file.jenis === 'Video' && videoSrc)
+              ? '<div class="media-preview-stage"><video class="media-preview-video" src="' + videoSrc + '"' + (file.thumbUrl ? ' poster="' + file.thumbUrl + '"' : '') + ' controls playsinline></video></div>'
+              : ((file.jenis === 'Video' && file.thumbUrl)
+                  ? '<div class="media-preview-stage"><img class="media-preview-img" src="' + file.thumbUrl + '" alt="' + file.nama + '" /></div>'
+                  : '<div class="preview-box">' +
+                      ui.Chip({ label: file.jenis + ' Pratinjau', variant: 'accent' }) +
+                      '<div class="text-body-semibold text-on-dark">' + file.nama + '</div>' +
+                    '</div>'));
         ui.Modal.open({
+          wide: true,
           title: file.nama,
           subtitle: file.jenis + ' · ' + file.ukuran + ' · Calon: ' + calon.nama,
-          bodyHtml:
-            '<div class="preview-box">' +
-              ui.Chip({ label: file.jenis + ' Pratinjau', variant: 'accent' }) +
-              '<div class="text-body-semibold text-on-dark">' + file.nama + '</div>' +
-            '</div>',
+          bodyHtml: isiHtml,
           actionsHtml: ui.Button({ label: 'Tutup', variant: 'primary', size: 'M', id: 'modal-tutup-media', testId: 'btn-tutup-media' }),
           onMount: function (box, tutup) {
             box.querySelector('#modal-tutup-media').addEventListener('click', tutup);

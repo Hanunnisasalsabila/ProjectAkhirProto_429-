@@ -583,14 +583,50 @@ window.Spiritz = window.Spiritz || {};
     { id: 'sc12', nama: 'Lestari Putri', bebanKerja: 9 }
   ];
 
+  var MEDIA_FOTO_DUMMY = [
+    'assets/media/highlight-layup.jpg',
+    'assets/media/tembakan-3p.jpg',
+    'assets/media/defense-1v1.jpg',
+    'assets/media/aksi-liga.jpg',
+    'assets/media/latihan-shooting.jpg',
+    'assets/media/assist-pass.jpg',
+    'assets/media/steal-aksi.jpg',
+    'assets/media/free-throw.jpg',
+    'assets/media/rebound-duel.jpg'
+  ];
+
+  var MEDIA_VIDEO_DUMMY = [
+    { pola: 'Aksi_{depan}_Liga.mp4', ukuran: '5,7 MB', thumbUrl: 'assets/media/aksi-liga.jpg', videoUrl: 'assets/media/aksi-liga.mp4' },
+    { pola: 'Latihan_{depan}.mp4', ukuran: '3,7 MB', thumbUrl: 'assets/media/latihan-shooting.jpg', videoUrl: 'assets/media/latihan.mp4' },
+    { pola: 'Serangan_Cepat_{depan}.mp4', ukuran: '7,5 MB', thumbUrl: 'assets/media/highlight-layup.jpg', videoUrl: 'assets/media/serangan-cepat.mp4' },
+    { pola: 'Defense_{depan}.mp4', ukuran: '18,2 MB', thumbUrl: 'assets/media/defense-1v1.jpg', videoUrl: '' },
+    { pola: 'Highlight_{depan}.mp4', ukuran: '18,2 MB', thumbUrl: 'assets/media/rebound-duel.jpg', videoUrl: '' }
+  ];
+
   function buatMediaCalon(depan) {
     var fotos = [];
     for (var i = 1; i <= 10; i++) {
-      fotos.push({ id: depan + '_f' + i, jenis: 'Foto', nama: 'Foto_' + depan + '_' + (i < 10 ? '0' + i : i) + '.jpg', ukuran: '1,4 MB' });
+      var itemFoto = {
+        id: depan + '_f' + i,
+        jenis: 'Foto',
+        nama: 'Foto_' + depan + '_' + (i < 10 ? '0' + i : i) + '.jpg',
+        ukuran: '1,4 MB'
+      };
+      if (MEDIA_FOTO_DUMMY[i - 1]) {
+        itemFoto.dataUrl = MEDIA_FOTO_DUMMY[i - 1];
+      }
+      fotos.push(itemFoto);
     }
-    var namaVid = ['Aksi_' + depan + '_Liga.mp4', 'Latihan_' + depan + '.mp4', 'Tembakan_3P_' + depan + '.mp4', 'Defense_' + depan + '.mp4', 'Highlight_' + depan + '.mp4'];
-    var vids = namaVid.map(function (v, idx) {
-      return { id: depan + '_v' + (idx + 1), jenis: 'Video', nama: v, ukuran: '18,2 MB' };
+    var vids = MEDIA_VIDEO_DUMMY.map(function (v, idx) {
+      var itemVid = {
+        id: depan + '_v' + (idx + 1),
+        jenis: 'Video',
+        nama: v.pola.replace('{depan}', depan),
+        ukuran: v.ukuran
+      };
+      if (v.thumbUrl) itemVid.thumbUrl = v.thumbUrl;
+      if (v.videoUrl) itemVid.videoUrl = v.videoUrl;
+      return itemVid;
     });
     return [
       fotos[0], fotos[1], vids[0], fotos[2], vids[1], fotos[3],
@@ -886,7 +922,7 @@ window.Spiritz = window.Spiritz || {};
     { kode: 'E', judul: 'Tidak direkomendasikan', deskripsi: 'Belum memenuhi standar tim.' }
   ];
 
-  var STORAGE_KEY = 'spiritz_data_v14';
+  var STORAGE_KEY = 'spiritz_data_v16';
 
   function cloneDeep(obj) {
     return JSON.parse(JSON.stringify(obj));

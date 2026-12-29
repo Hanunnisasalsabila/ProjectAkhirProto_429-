@@ -1251,6 +1251,7 @@ select:focus-visible,
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
+  align-items: stretch;
   gap: var(--spacing-4);
 }
 
@@ -1263,6 +1264,7 @@ select:focus-visible,
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
+  align-items: stretch;
   gap: var(--spacing-4);
 }
 
@@ -1275,6 +1277,7 @@ select:focus-visible,
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
+  align-items: stretch;
   gap: var(--spacing-4);
 }
 
@@ -1292,6 +1295,7 @@ select:focus-visible,
 .player-card-banner {
   width: 100%;
   height: calc(var(--spacing-16) * 2 + var(--spacing-4));
+  flex-shrink: 0;
   background: var(--warna-white-200);
   display: flex;
   align-items: center;
@@ -1310,10 +1314,15 @@ select:focus-visible,
 }
 
 .player-card-body {
+  flex: 1 1 auto;
   padding: var(--spacing-4);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-3);
+}
+
+.player-card-body > .btn:last-child {
+  margin-top: auto;
 }
 
 .btn-between {
@@ -4313,6 +4322,53 @@ select:focus-visible,
   align-items: center;
   gap: var(--spacing-3);
   min-width: 0;
+}
+
+.sc01-media-row-trigger {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+.sc01-media-row-trigger:hover {
+  opacity: 0.85;
+}
+
+.sc01-review-media-btn {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+.media-preview-stage {
+  position: relative;
+  width: 100%;
+  min-height: calc(var(--spacing-16) * 4);
+  max-height: 60vh;
+  border-radius: var(--radius-md);
+  background: var(--warna-white-200);
+  border: 1px solid var(--warna-white-400);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.media-preview-img,
+.media-preview-video {
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  display: block;
+  background: var(--warna-tambahan-neutral-950);
 }
 
 .sc01-media-mini-thumb {
