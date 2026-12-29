@@ -886,9 +886,9 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c15', nama: 'Bima Nusantara', foto: 'assets/calon/bima-nusantara.jpg', timTerakhir: 'Club Bintang Semarang',
-      posisi: 'Shooting Guard', jenisKelamin: 'Laki-laki',
-      tinggi: 186, berat: 78, wingspan: 192, kecepatanLari: 4.3, loncatanMaks: 68,
+      id: 'c15', nama: 'Bima Nusantara', foto: '', timTerakhir: 'SMA Negeri 3 Semarang',
+      posisi: '', jenisKelamin: '',
+      tinggi: null, berat: null, wingspan: null, kecepatanLari: null, loncatanMaks: null,
       namaScout: 'Joko Susilo', statusLaporan: 'belum_dimulai', tanggalDitambahkan: '2026-10-07', tanggalDitugaskan: '2026-10-07',
       riwayatLaga: [],
       media: [],
@@ -917,9 +917,9 @@ window.Spiritz = window.Spiritz || {};
       rekomendasi: null
     },
     {
-      id: 'c18', nama: 'Taufik Hidayat', foto: 'assets/calon/taufik-hidayat.jpg', timTerakhir: 'SMA Negeri 1 Klaten',
-      posisi: 'Small Forward', jenisKelamin: 'Laki-laki',
-      tinggi: 192, berat: 84, wingspan: 198, kecepatanLari: 4.4, loncatanMaks: 67,
+      id: 'c18', nama: 'Taufik Hidayat', foto: '', timTerakhir: 'SMA Negeri 1 Klaten',
+      posisi: '', jenisKelamin: '',
+      tinggi: null, berat: null, wingspan: null, kecepatanLari: null, loncatanMaks: null,
       namaScout: 'Sinta Maharani', statusLaporan: 'belum_dimulai', tanggalDitambahkan: '2026-09-28', tanggalDitugaskan: '2026-09-28',
       riwayatLaga: [],
       media: [],
@@ -988,7 +988,7 @@ window.Spiritz = window.Spiritz || {};
     { kode: 'E', judul: 'Tidak direkomendasikan', deskripsi: 'Belum memenuhi standar tim.' }
   ];
 
-  var STORAGE_KEY = 'spiritz_data_v18';
+  var STORAGE_KEY = 'spiritz_data_v19';
 
   function cloneDeep(obj) {
     return JSON.parse(JSON.stringify(obj));
