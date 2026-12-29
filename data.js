@@ -1000,7 +1000,9 @@ window.Spiritz = window.Spiritz || {};
     pertandinganTim: PERTANDINGAN_TIM,
     daftarScout: DAFTAR_SCOUT,
     calonPemain: CALON_PEMAIN,
-    gradeRekomendasi: GRADE_REKOMENDASI
+    gradeRekomendasi: GRADE_REKOMENDASI,
+    st01Persiapan: [],
+    st01Berlangsung: null
   };
 
   function muatDariStorage() {
@@ -1011,6 +1013,8 @@ window.Spiritz = window.Spiritz || {};
         if (parsed && Array.isArray(parsed.pemainTim) && Array.isArray(parsed.timLawan) && Array.isArray(parsed.pertandinganTim) && Array.isArray(parsed.calonPemain)) {
           if (!Array.isArray(parsed.gradeRekomendasi)) parsed.gradeRekomendasi = cloneDeep(GRADE_REKOMENDASI);
           if (!Array.isArray(parsed.daftarScout)) parsed.daftarScout = cloneDeep(DAFTAR_SCOUT);
+          if (!Array.isArray(parsed.st01Persiapan)) parsed.st01Persiapan = [];
+          if (parsed.st01Berlangsung === undefined) parsed.st01Berlangsung = null;
           return parsed;
         }
       }
@@ -1032,6 +1036,16 @@ window.Spiritz = window.Spiritz || {};
     window.Spiritz.data.daftarScout = segar.daftarScout;
     window.Spiritz.data.calonPemain = segar.calonPemain;
     window.Spiritz.data.gradeRekomendasi = segar.gradeRekomendasi;
+    window.Spiritz.data.st01Persiapan = [];
+    window.Spiritz.data.st01Berlangsung = null;
+    if (window.Spiritz.pages) {
+      if (window.Spiritz.pages.st01a && window.Spiritz.pages.st01a.inisialisasiWizardBaru) {
+        window.Spiritz.pages.st01a.inisialisasiWizardBaru();
+      }
+      if (window.Spiritz.pages.st01b && window.Spiritz.pages.st01b.resetSesi) {
+        window.Spiritz.pages.st01b.resetSesi();
+      }
+    }
     try {
       window.localStorage.removeItem(STORAGE_KEY);
     } catch (e) {}

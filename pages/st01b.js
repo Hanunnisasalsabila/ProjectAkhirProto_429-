@@ -91,10 +91,36 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     return String(d.getHours()).padStart(2, '0') + '.' + String(d.getMinutes()).padStart(2, '0');
   }
 
+  function simpanSesiKeStorage() {
+    if (!window.Spiritz.data) return;
+    window.Spiritz.data.st01Berlangsung = sesi ? JSON.parse(JSON.stringify(sesi)) : null;
+    if (window.Spiritz.storage) {
+      window.Spiritz.storage.save();
+    }
+  }
+
+  function muatSesiDariStorage() {
+    if (!sesi && window.Spiritz.data && window.Spiritz.data.st01Berlangsung) {
+      sesi = JSON.parse(JSON.stringify(window.Spiritz.data.st01Berlangsung));
+      sesi.online = !isBrowserOffline() && !sesi.simulasiOffline;
+    }
+    return sesi;
+  }
+
+  function ambilSesiAktif() {
+    return muatSesiDariStorage();
+  }
+
+  function resetSesi() {
+    sesi = null;
+    onPulihMenunggu = null;
+  }
+
   function perbaruiWaktuTersimpanSesi() {
     if (sesi && sesi.online) {
       sesi.waktuTersimpan = jamSekarangTitik();
     }
+    simpanSesiKeStorage();
   }
 
   // Mulai sesi live dari data Wizard ST01-A (Riwayat Catatan mulai kosong)
@@ -105,6 +131,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       .concat(urutNomor(cfg.cadanganLawan).map(function (p) { return salinPemainLive(p, 'Cadangan', false); }));
 
     sesi = {
+      id: 'live_' + Date.now(),
       tanggal: cfg.tanggal,
       lawan: cfg.lawan,
       tempat: cfg.tempat,
@@ -123,6 +150,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       timLawan: timLawan,
       riwayat: []
     };
+    simpanSesiKeStorage();
   }
 
   // Hitung box score kedua tim secara dinamis dari riwayat kejadian aktif (tidak termasuk yang dihapus)
@@ -204,6 +232,8 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     };
 
     window.Spiritz.data.pertandinganTim.unshift(matchBaru);
+    sesi = null;
+    window.Spiritz.data.st01Berlangsung = null;
     if (window.Spiritz.storage) {
       if (window.Spiritz.storage.sinkronPertandinganKePemain) {
         window.Spiritz.storage.sinkronPertandinganKePemain(matchBaru);
@@ -427,6 +457,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   // Render Halaman Live Pencatatan (ST01-B)
   function renderLive(container) {
     liveContainerAktif = container;
+    muatSesiDariStorage();
     if (!sesi) {
       if (window.Spiritz.pages.st01a) window.Spiritz.pages.st01a.inisialisasiWizardBaru();
       window.Spiritz.navigate('st01-wizard');
@@ -435,6 +466,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     if (isBrowserOffline()) {
       sesi.online = false;
     }
+    simpanSesiKeStorage();
 
     var utils = window.Spiritz.utils;
     var ui = window.Spiritz.ui;
@@ -1004,6 +1036,8 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
   window.Spiritz.pages.st01b = {
     mulaiSesi: mulaiSesi,
+    ambilSesiAktif: ambilSesiAktif,
+    resetSesi: resetSesi,
     render: function (container, route) {
       if (route === 'st01-selesai') renderSelesai(container);
       else renderLive(container);

@@ -1114,6 +1114,10 @@ select:focus-visible,
   color: var(--warna-orange-700);
 }
 
+.banner-action {
+  flex-shrink: 0;
+}
+
 .text-success {
   color: var(--warna-green-700);
 }

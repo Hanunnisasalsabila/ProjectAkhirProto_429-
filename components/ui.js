@@ -466,10 +466,12 @@ window.Spiritz = window.Spiritz || {};
     var iconHtml = isInfo
       ? ''
       : '<span class="msg-icon">' + (isSuccess ? ICONS.check : ICONS.warning) + '</span>';
+    var actionHtml = o.actionHtml ? '<div class="banner-action">' + o.actionHtml + '</div>' : '';
     return (
       '<div class="banner ' + variantCls + ' ' + textCls + '" role="alert">' +
         iconHtml +
-        '<span>' + (o.message || '') + '</span>' +
+        '<span class="flex-1">' + (o.message || '') + '</span>' +
+        actionHtml +
       '</div>'
     );
   }

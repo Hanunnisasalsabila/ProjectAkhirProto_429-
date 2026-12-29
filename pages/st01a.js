@@ -13,6 +13,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   var stateHasil = { matchId: 'm1', tab: 'sendiri' };
 
   var wiz = {
+    id: '',
     langkah: 1,
     tanggal: '',
     lawanId: '',
@@ -28,7 +29,11 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     tambahLawanError: ''
   };
 
+  var wizBaruDiminta = false;
+
   function inisialisasiWizardBaru() {
+    wizBaruDiminta = true;
+    wiz.id = '';
     wiz.langkah = 1;
     wiz.tanggal = '';
     wiz.lawanId = '';
@@ -42,6 +47,88 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     wiz.timLawanRoster = [];
     wiz.editLawanId = null;
     wiz.tambahLawanError = '';
+  }
+
+  function adaIsianWiz() {
+    var adaSendiri = Object.keys(wiz.timSendiriPeran || {}).some(function (k) { return Boolean(wiz.timSendiriPeran[k]); });
+    var adaLawanPeran = (wiz.timLawanRoster || []).some(function (p) { return Boolean(p.peran); });
+    return Boolean(
+      wiz.tanggal ||
+      (wiz.lawanInput && wiz.lawanInput.trim()) ||
+      (wiz.lawanNama && wiz.lawanNama.trim()) ||
+      (wiz.tempat && wiz.tempat.trim()) ||
+      wiz.jenis ||
+      wiz.langkah > 1 ||
+      adaSendiri ||
+      adaLawanPeran
+    );
+  }
+
+  function simpanPersiapanOtomatis() {
+    if (!window.Spiritz.data) return;
+    if (!Array.isArray(window.Spiritz.data.st01Persiapan)) {
+      window.Spiritz.data.st01Persiapan = [];
+    }
+    if (!adaIsianWiz()) return;
+    if (!wiz.id) {
+      wiz.id = 'prep_' + Date.now();
+    }
+    var salinan = {
+      id: wiz.id,
+      langkah: wiz.langkah,
+      tanggal: wiz.tanggal,
+      lawanId: wiz.lawanId,
+      lawanNama: wiz.lawanNama || (wiz.lawanInput ? wiz.lawanInput.trim() : ''),
+      lawanInput: wiz.lawanInput,
+      tempat: wiz.tempat,
+      jenis: wiz.jenis,
+      timSendiriPeran: JSON.parse(JSON.stringify(wiz.timSendiriPeran || {})),
+      timLawanRoster: JSON.parse(JSON.stringify(wiz.timLawanRoster || [])),
+      updatedAt: Date.now()
+    };
+    window.Spiritz.data.st01Persiapan = [salinan].concat(
+      window.Spiritz.data.st01Persiapan.filter(function (p) { return p.id !== wiz.id; })
+    );
+    if (window.Spiritz.storage) {
+      window.Spiritz.storage.save();
+    }
+  }
+
+  function muatPersiapanKeWiz(prep) {
+    if (!prep) return false;
+    wizBaruDiminta = false;
+    wiz.id = prep.id || '';
+    wiz.langkah = prep.langkah || 1;
+    wiz.tanggal = prep.tanggal || '';
+    wiz.lawanId = prep.lawanId || '';
+    wiz.lawanNama = prep.lawanNama || '';
+    wiz.lawanInput = prep.lawanInput !== undefined ? prep.lawanInput : (prep.lawanNama || '');
+    wiz.lawanDropdownBuka = false;
+    wiz.tempat = prep.tempat || '';
+    wiz.jenis = prep.jenis || '';
+    wiz.errorLangkah1 = [];
+    wiz.timSendiriPeran = JSON.parse(JSON.stringify(prep.timSendiriPeran || {}));
+    wiz.timLawanRoster = JSON.parse(JSON.stringify(prep.timLawanRoster || []));
+    wiz.editLawanId = null;
+    wiz.tambahLawanError = '';
+    return true;
+  }
+
+  function hapusPersiapanDariStorage(prepId) {
+    if (!window.Spiritz.data || !Array.isArray(window.Spiritz.data.st01Persiapan)) return;
+    if (prepId) {
+      window.Spiritz.data.st01Persiapan = window.Spiritz.data.st01Persiapan.filter(function (p) { return p.id !== prepId; });
+    }
+    if (window.Spiritz.storage) {
+      window.Spiritz.storage.save();
+    }
+  }
+
+  function ambilSesiBerlangsung() {
+    if (window.Spiritz.pages.st01b && typeof window.Spiritz.pages.st01b.ambilSesiAktif === 'function') {
+      return window.Spiritz.pages.st01b.ambilSesiAktif();
+    }
+    return (window.Spiritz.data && window.Spiritz.data.st01Berlangsung) || null;
   }
 
   function muatRosterLawan(oppId) {
@@ -79,12 +166,44 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   function renderDaftar(container) {
     var utils = window.Spiritz.utils;
     var ui = window.Spiritz.ui;
-    var daftar = window.Spiritz.data.pertandinganTim.slice();
+    var sesiAktif = ambilSesiBerlangsung();
+    var daftarPersiapan = Array.isArray(window.Spiritz.data.st01Persiapan) ? window.Spiritz.data.st01Persiapan : [];
+
+    // Susun urutan prioritas: Sedang berlangsung -> Persiapan -> Selesai
+    var gabungan = [];
+    if (sesiAktif) {
+      gabungan.push({
+        id: sesiAktif.id || 'live_aktif',
+        tanggal: sesiAktif.tanggal || '',
+        lawan: sesiAktif.lawan || '',
+        tempat: sesiAktif.tempat || '',
+        jenis: sesiAktif.jenis || '',
+        status: 'Sedang berlangsung',
+        _tipe: 'live'
+      });
+    }
+    daftarPersiapan.forEach(function (p) {
+      gabungan.push({
+        id: p.id,
+        tanggal: p.tanggal || '',
+        lawan: p.lawanNama || (p.lawanInput ? p.lawanInput.trim() : ''),
+        tempat: p.tempat || '',
+        jenis: p.jenis || '',
+        status: 'Persiapan',
+        _tipe: 'persiapan'
+      });
+    });
+    window.Spiritz.data.pertandinganTim.forEach(function (m) {
+      gabungan.push(Object.assign({}, m, { status: m.status || 'Selesai', _tipe: 'selesai' }));
+    });
+
+    var daftar = gabungan;
     var kata = stateDaftar.cari.trim().toLowerCase();
 
     if (kata) {
       daftar = daftar.filter(function (m) {
-        return m.lawan.toLowerCase().indexOf(kata) !== -1 || m.tempat.toLowerCase().indexOf(kata) !== -1;
+        return (m.lawan || '').toLowerCase().indexOf(kata) !== -1 ||
+          (m.tempat || '').toLowerCase().indexOf(kata) !== -1;
       });
     }
     if (stateDaftar.jenis !== 'Semua') {
@@ -100,17 +219,85 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var barisHtml = potong.length === 0
       ? '<tr><td colspan="6" class="empty-cell">Tidak ada pertandingan yang cocok dengan filter.</td></tr>'
       : potong.map(function (m) {
+          var chipVariant = m._tipe === 'live' ? 'accent' : (m._tipe === 'persiapan' ? 'default' : 'success');
+          var aksiHtml = '';
+          if (m._tipe === 'live') {
+            aksiHtml = ui.Button({
+              label: 'Lanjutkan Pencatatan',
+              variant: 'secondary',
+              size: 'S',
+              attrs: { 'data-lanjut-live': '1' },
+              testId: 'btn-lanjutkan-pencatatan-row',
+              track: 'ST01 Lanjutkan Pencatatan'
+            });
+          } else if (m._tipe === 'persiapan') {
+            aksiHtml = ui.Button({
+              label: 'Lanjutkan Persiapan',
+              variant: 'secondary',
+              size: 'S',
+              attrs: { 'data-lanjut-prep': m.id },
+              testId: 'btn-lanjutkan-persiapan-' + m.id,
+              track: 'ST01 Lanjutkan Persiapan'
+            });
+          } else {
+            aksiHtml = ui.Button({
+              label: 'Lihat Hasil →',
+              variant: 'secondary',
+              size: 'S',
+              attrs: { 'data-lihat-hasil': m.id },
+              testId: 'btn-lihat-hasil-' + m.id,
+              track: 'ST01 Lihat Hasil ' + m.lawan
+            });
+          }
+
+          var tglTeks = m.tanggal ? utils.formatTanggal(m.tanggal, true) : '–';
+          var lawanTeks = m.lawan || 'Belum diisi';
+          var tempatTeks = m.tempat || '–';
+          var jenisTeks = m.jenis || '–';
+
           return (
             '<tr>' +
-              '<td>' + utils.formatTanggal(m.tanggal, true) + '</td>' +
-              '<td><strong>' + m.lawan + '</strong></td>' +
-              '<td class="text-muted">' + m.tempat + '</td>' +
-              '<td class="text-muted">' + m.jenis + '</td>' +
-              '<td>' + ui.Chip({ label: m.status, variant: m.status === 'Selesai' ? 'success' : 'default' }) + '</td>' +
-              '<td class="action-col">' + ui.Button({ label: 'Lihat Hasil →', variant: 'secondary', size: 'S', attrs: { 'data-lihat-hasil': m.id }, track: 'ST01 Lihat Hasil ' + m.lawan }) + '</td>' +
+              '<td>' + tglTeks + '</td>' +
+              '<td><strong>' + lawanTeks + '</strong></td>' +
+              '<td class="text-muted">' + tempatTeks + '</td>' +
+              '<td class="text-muted">' + jenisTeks + '</td>' +
+              '<td>' + ui.Chip({ label: m.status, variant: chipVariant }) + '</td>' +
+              '<td class="action-col">' + aksiHtml + '</td>' +
             '</tr>'
           );
         }).join('');
+
+    var tombolUtamaHtml = sesiAktif
+      ? ui.Button({
+          label: 'Lanjutkan Pencatatan',
+          variant: 'primary',
+          size: 'L',
+          id: 'st01-btn-baru',
+          testId: 'btn-lanjutkan-pencatatan',
+          track: 'ST01 Lanjutkan Pencatatan'
+        })
+      : ui.Button({
+          label: '+ Catat Pertandingan Baru',
+          variant: 'primary',
+          size: 'L',
+          id: 'st01-btn-baru',
+          testId: 'btn-catat-baru',
+          track: 'ST01 Catat Pertandingan Baru'
+        });
+
+    var bannerLiveHtml = sesiAktif
+      ? ui.Banner({
+          variant: 'accent',
+          message: 'Pertandingan melawan ' + sesiAktif.lawan + ' sedang dicatat.',
+          actionHtml: ui.Button({
+            label: 'Lanjutkan Pencatatan',
+            variant: 'link',
+            id: 'st01-banner-lanjut',
+            testId: 'btn-banner-lanjutkan-pencatatan',
+            track: 'ST01 Banner Lanjutkan Pencatatan'
+          })
+        })
+      : '';
 
     container.innerHTML =
       '<div class="page-header">' +
@@ -118,7 +305,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           '<h1 class="page-title text-h2">Pencatatan Pertandingan</h1>' +
           '<p class="page-subtitle text-body-small">Kelola pencatatan baru atau tinjau hasil pertandingan yang telah selesai.</p>' +
         '</div>' +
-        ui.Button({ label: '+ Catat Pertandingan Baru', variant: 'primary', size: 'L', id: 'st01-btn-baru', track: 'ST01 Catat Pertandingan Baru' }) +
+        tombolUtamaHtml +
       '</div>' +
 
       '<div class="flex-between">' +
@@ -145,6 +332,8 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         }) +
       '</div>' +
 
+      bannerLiveHtml +
+
       ui.Table({
         headHtml: '<tr><th>Tanggal</th><th>Lawan</th><th>Tempat</th><th>Jenis</th><th>Status</th><th class="action-col">Aksi</th></tr>',
         bodyHtml: barisHtml
@@ -163,8 +352,36 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         : '');
 
     document.getElementById('st01-btn-baru').addEventListener('click', function () {
-      inisialisasiWizardBaru();
-      window.Spiritz.navigate('st01-wizard');
+      if (sesiAktif) {
+        window.Spiritz.navigate('st01-live');
+      } else {
+        inisialisasiWizardBaru();
+        window.Spiritz.navigate('st01-wizard');
+      }
+    });
+
+    var btnBannerLanjut = document.getElementById('st01-banner-lanjut');
+    if (btnBannerLanjut) {
+      btnBannerLanjut.addEventListener('click', function () {
+        window.Spiritz.navigate('st01-live');
+      });
+    }
+
+    container.querySelectorAll('[data-lanjut-live]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        window.Spiritz.navigate('st01-live');
+      });
+    });
+
+    container.querySelectorAll('[data-lanjut-prep]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pid = btn.getAttribute('data-lanjut-prep');
+        var prep = (window.Spiritz.data.st01Persiapan || []).find(function (p) { return p.id === pid; });
+        if (prep) {
+          muatPersiapanKeWiz(prep);
+          window.Spiritz.navigate('st01-wizard', { prepId: pid });
+        }
+      });
     });
 
     document.getElementById('st01-cari').addEventListener('input', function (e) {
@@ -395,9 +612,17 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   }
 
   // 3. Wizard ST01-A (Langkah 1 s.d. Langkah 4)
-  function renderWizard(container) {
+  function renderWizard(container, params) {
     var utils = window.Spiritz.utils;
     var ui = window.Spiritz.ui;
+
+    if (params && params.prepId && wiz.id !== params.prepId) {
+      var prepCari = (window.Spiritz.data.st01Persiapan || []).find(function (p) { return p.id === params.prepId; });
+      if (prepCari) muatPersiapanKeWiz(prepCari);
+    } else if (!wizBaruDiminta && !wiz.id && !adaIsianWiz() && Array.isArray(window.Spiritz.data.st01Persiapan) && window.Spiritz.data.st01Persiapan.length > 0) {
+      muatPersiapanKeWiz(window.Spiritz.data.st01Persiapan[0]);
+    }
+    wizBaruDiminta = false;
 
     // --- LANGKAH 1: INFO PERTANDINGAN ---
     if (wiz.langkah === 1) {
@@ -502,6 +727,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
       document.getElementById('w1-tgl').addEventListener('input', function (e) {
         wiz.tanggal = e.target.value;
+        simpanPersiapanOtomatis();
         if (wiz.tanggal && wiz.errorLangkah1.indexOf('tanggal') !== -1) {
           wiz.errorLangkah1 = wiz.errorLangkah1.filter(function (k) { return k !== 'tanggal'; });
           renderWizard(container);
@@ -510,6 +736,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
       document.getElementById('w1-tempat').addEventListener('input', function (e) {
         wiz.tempat = e.target.value;
+        simpanPersiapanOtomatis();
       });
 
       var inpLawan = document.getElementById('w1-lawan-input');
@@ -538,6 +765,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           wiz.lawanId = '';
           wiz.lawanNama = wiz.lawanInput.trim();
         }
+        simpanPersiapanOtomatis();
         renderWizard(container);
         var f = document.getElementById('w1-lawan-input');
         if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
@@ -556,6 +784,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             if (gantiLawan) muatRosterLawan(obj.id);
           }
           wiz.lawanDropdownBuka = false;
+          simpanPersiapanOtomatis();
           renderWizard(container);
         });
       });
@@ -592,6 +821,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             muatRosterLawan(idBaru);
           }
           wiz.lawanDropdownBuka = false;
+          simpanPersiapanOtomatis();
           renderWizard(container);
         });
       }
@@ -607,12 +837,28 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         btn.addEventListener('click', function () {
           wiz.jenis = btn.getAttribute('data-w1-jenis');
           wiz.lawanDropdownBuka = false;
+          simpanPersiapanOtomatis();
           renderWizard(container);
         });
       });
 
       document.getElementById('w1-batal').addEventListener('click', function () {
-        window.Spiritz.navigate('st01-daftar');
+        ui.Modal.open({
+          title: 'Batalkan persiapan pertandingan ini?',
+          subtitle: 'Isian yang sudah diisi akan dihapus.',
+          actionsHtml:
+            ui.Button({ label: 'Tetap Lanjutkan', variant: 'secondary', size: 'M', id: 'w1-batal-tetap', testId: 'btn-tetap-lanjutkan' }) +
+            ui.Button({ label: 'Hapus Persiapan', variant: 'primary', size: 'M', id: 'w1-batal-hapus', testId: 'btn-hapus-persiapan', track: 'ST01 Hapus Persiapan' }),
+          onMount: function (box, tutup) {
+            box.querySelector('#w1-batal-tetap').addEventListener('click', tutup);
+            box.querySelector('#w1-batal-hapus').addEventListener('click', function () {
+              hapusPersiapanDariStorage(wiz.id);
+              inisialisasiWizardBaru();
+              tutup();
+              window.Spiritz.navigate('st01-daftar');
+            });
+          }
+        });
       });
 
       document.getElementById('w1-lanjut').addEventListener('click', function () {
@@ -652,6 +898,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         }
 
         wiz.langkah = 2;
+        simpanPersiapanOtomatis();
         renderWizard(container);
       });
       return;
@@ -705,12 +952,13 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           var pid = btn.getAttribute('data-set-sendiri');
           var peran = btn.getAttribute('data-peran');
           wiz.timSendiriPeran[pid] = wiz.timSendiriPeran[pid] === peran ? '' : peran;
+          simpanPersiapanOtomatis();
           renderWizard(container);
         });
       });
 
-      document.getElementById('w2-kembali').addEventListener('click', function () { wiz.langkah = 1; renderWizard(container); });
-      document.getElementById('w2-lanjut').addEventListener('click', function () { wiz.langkah = 3; renderWizard(container); });
+      document.getElementById('w2-kembali').addEventListener('click', function () { wiz.langkah = 1; simpanPersiapanOtomatis(); renderWizard(container); });
+      document.getElementById('w2-lanjut').addEventListener('click', function () { wiz.langkah = 3; simpanPersiapanOtomatis(); renderWizard(container); });
       return;
     }
 
@@ -812,6 +1060,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         wiz.tambahLawanError = '';
         wiz.timLawanRoster.push({ id: 'op_baru_' + Date.now(), nomor: no, nama: nm, peran: '' });
         sinkronRosterKeDataLawan();
+        simpanPersiapanOtomatis();
         renderWizard(container);
       });
 
@@ -821,6 +1070,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           var peran = btn.getAttribute('data-peran');
           var target = wiz.timLawanRoster.find(function (x) { return x.id === pid; });
           if (target) target.peran = target.peran === peran ? '' : peran;
+          simpanPersiapanOtomatis();
           renderWizard(container);
         });
       });
@@ -851,6 +1101,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           }
           wiz.editLawanId = null;
           sinkronRosterKeDataLawan();
+          simpanPersiapanOtomatis();
           renderWizard(container);
         });
       });
@@ -861,12 +1112,13 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           wiz.timLawanRoster = wiz.timLawanRoster.filter(function (x) { return x.id !== pid; });
           wiz.editLawanId = null;
           sinkronRosterKeDataLawan();
+          simpanPersiapanOtomatis();
           renderWizard(container);
         });
       });
 
-      document.getElementById('w3-kembali').addEventListener('click', function () { wiz.langkah = 2; renderWizard(container); });
-      document.getElementById('w3-lanjut').addEventListener('click', function () { wiz.langkah = 4; renderWizard(container); });
+      document.getElementById('w3-kembali').addEventListener('click', function () { wiz.langkah = 2; simpanPersiapanOtomatis(); renderWizard(container); });
+      document.getElementById('w3-lanjut').addEventListener('click', function () { wiz.langkah = 4; simpanPersiapanOtomatis(); renderWizard(container); });
       return;
     }
 
@@ -887,9 +1139,19 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       }).join('') || '<span class="text-caption text-muted">Tidak ada</span>';
     }
 
+    var sesiAktifSaatIni = ambilSesiBerlangsung();
+
     container.innerHTML =
       '<div class="page-header"><div class="page-header-copy"><h1 class="page-title text-h2">Pencatatan Pertandingan</h1></div></div>' +
       renderStepper(4) +
+
+      (sesiAktifSaatIni
+        ? ui.Banner({
+            variant: 'accent',
+            message: 'Pertandingan melawan ' + sesiAktifSaatIni.lawan + ' sedang dicatat. Selesaikan terlebih dahulu sebelum memulai pertandingan baru.',
+            actionHtml: ui.Button({ label: 'Lanjutkan Pencatatan', variant: 'link', id: 'w4-ke-live', testId: 'btn-w4-ke-live' })
+          })
+        : '') +
 
       ui.Card({
         content:
@@ -901,7 +1163,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           '</div>'
       }) +
 
-      '<div class="flex-grid-2 align-start">' +
+      '<div class="flex-grid-2">' +
         ui.Card({
           title: 'Tim Sendiri',
           content:
@@ -918,11 +1180,20 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
       '<div class="flex-between">' +
         ui.Button({ label: 'Kembali', variant: 'secondary', size: 'M', id: 'w4-kembali' }) +
-        ui.Button({ label: 'Mulai Pertandingan', variant: 'primary', size: 'M', id: 'w4-mulai', track: 'ST01 Mulai Pertandingan' }) +
+        ui.Button({ label: 'Mulai Pertandingan', variant: 'primary', size: 'M', id: 'w4-mulai', disabled: Boolean(sesiAktifSaatIni), track: 'ST01 Mulai Pertandingan' }) +
       '</div>';
 
-    document.getElementById('w4-kembali').addEventListener('click', function () { wiz.langkah = 3; renderWizard(container); });
+    var btnW4Live = document.getElementById('w4-ke-live');
+    if (btnW4Live) {
+      btnW4Live.addEventListener('click', function () {
+        window.Spiritz.navigate('st01-live');
+      });
+    }
+
+    document.getElementById('w4-kembali').addEventListener('click', function () { wiz.langkah = 3; simpanPersiapanOtomatis(); renderWizard(container); });
     document.getElementById('w4-mulai').addEventListener('click', function () {
+      if (ambilSesiBerlangsung()) return;
+      var prepIdSelesai = wiz.id;
       if (window.Spiritz.pages.st01b) {
         window.Spiritz.pages.st01b.mulaiSesi({
           tanggal: wiz.tanggal,
@@ -935,6 +1206,8 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           cadanganLawan: cdLawan4
         });
       }
+      hapusPersiapanDariStorage(prepIdSelesai);
+      inisialisasiWizardBaru();
       window.Spiritz.navigate('st01-live');
     });
   }
@@ -942,7 +1215,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
   window.Spiritz.pages.st01a = {
     render: function (container, route, params) {
       if (route === 'st01-hasil') renderHasil(container, params);
-      else if (route === 'st01-wizard') renderWizard(container);
+      else if (route === 'st01-wizard') renderWizard(container, Object.assign({ _dariMuatHalaman: true }, params || {}));
       else renderDaftar(container);
     },
     inisialisasiWizardBaru: inisialisasiWizardBaru
