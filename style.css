@@ -4779,21 +4779,40 @@ select:focus-visible,
 }
 
 .sc01-review-media-card {
-  flex: 1 1 calc((100% - var(--spacing-4)) / 2);
-  min-width: 260px;
+  flex: 0 0 220px;
+  width: 220px;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2);
 }
 
+.sc01-review-media-card .flex-between {
+  gap: var(--spacing-2);
+}
+
+.sc01-review-media-card .flex-between > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
 .sc01-review-media-thumb {
   position: relative;
   width: 100%;
-  height: calc(var(--spacing-16) * 2);
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: var(--radius-sm);
   overflow: hidden;
   border: 1px solid var(--warna-white-400);
   background: var(--warna-white-200);
+}
+
+.sc01-review-media-thumb .sc01-media-thumb-img {
+  object-fit: contain;
 }
 
 .sc01-updated-chip {

@@ -947,7 +947,6 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
           '<div class="sc04-kv-list">' +
             '<div class="kv-row text-body-small"><span class="text-muted">Tanggal dikirim</span><strong>' + tglKirim + '</strong></div>' +
-            '<div class="kv-row text-body-small"><span class="text-muted">Nama Scout</span><strong>' + (calon.namaScout || '-') + '</strong></div>' +
           '</div>' +
 
           '<div class="sc04-review-box">' +

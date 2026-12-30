@@ -184,7 +184,9 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       daftarHtml = '<div class="flex-grid-3">' + potong.map(function (c) {
         var chipStatusHtml = c.statusLaporan === 'terkirim'
           ? '<span class="sc02-chip-terkirim text-caption-semibold">Laporan terkirim</span>'
-          : '';
+          : (c.statusLaporan === 'draf'
+              ? '<span class="sc02-chip-draf text-caption-semibold">Laporan draf</span>'
+              : '');
 
         return ui.Card({
           tag: 'article',

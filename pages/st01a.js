@@ -1272,7 +1272,10 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     render: function (container, route, params) {
       if (route === 'st01-hasil') renderHasil(container, params);
       else if (route === 'st01-wizard') renderWizard(container, Object.assign({ _dariMuatHalaman: true }, params || {}));
-      else renderDaftar(container);
+      else {
+        stateDaftar.halaman = 1;
+        renderDaftar(container);
+      }
     },
     inisialisasiWizardBaru: inisialisasiWizardBaru
   };
