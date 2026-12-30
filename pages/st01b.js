@@ -970,13 +970,65 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     // Konfirmasi akhiri pertandingan (Layar 13 & Layar 14)
     document.getElementById('btn-akhiri-laga').addEventListener('click', function () {
-      var pendingList = sesi.riwayat.filter(function (r) { return !r.tersimpan && !r.dihapus; });
+      var catatanAktif = sesi.riwayat.filter(function (r) { return !r.dihapus; });
+
+      // Kasus 1: Riwayat Catatan = 0 -> tidak bisa diakhiri, tawarkan kembali mencatat atau batalkan
+      if (catatanAktif.length === 0) {
+        ui.Modal.open({
+          title: 'Belum ada kejadian yang dicatat',
+          subtitle: 'Pertandingan tanpa catatan tidak bisa diakhiri. Kalau pertandingan batal, pilih Batalkan Pertandingan supaya tidak masuk ke statistik pemain.',
+          actionsHtml:
+            ui.Button({ label: 'Kembali Mencatat', variant: 'secondary', size: 'M', id: 'akhiri-kosong-kembali', testId: 'btn-kembali-mencatat' }) +
+            ui.Button({ label: 'Batalkan Pertandingan', variant: 'danger', size: 'M', id: 'akhiri-kosong-batal', testId: 'btn-batalkan-pertandingan', track: 'ST01 Batalkan Pertandingan' }),
+          onMount: function (modalBox, tutup) {
+            modalBox.querySelector('#akhiri-kosong-kembali').addEventListener('click', tutup);
+            modalBox.querySelector('#akhiri-kosong-batal').addEventListener('click', function () {
+              var namaLawanBatal = sesi ? sesi.lawan : '';
+              ui.Modal.open({
+                title: 'Batalkan pertandingan melawan ' + namaLawanBatal + '?',
+                subtitle: 'Pertandingan ini akan dihapus dan tidak dihitung di statistik pemain.',
+                actionsHtml:
+                  ui.Button({ label: 'Tidak', variant: 'secondary', size: 'M', id: 'batal-laga-tidak', testId: 'btn-batal-laga-tidak' }) +
+                  ui.Button({ label: 'Ya, Batalkan', variant: 'danger', size: 'M', id: 'batal-laga-ya', testId: 'btn-batal-laga-ya', track: 'ST01 Ya Batalkan Pertandingan' }),
+                onMount: function (box2, tutup2) {
+                  box2.querySelector('#batal-laga-tidak').addEventListener('click', tutup2);
+                  box2.querySelector('#batal-laga-ya').addEventListener('click', function () {
+                    sesi = null;
+                    window.Spiritz.data.st01Berlangsung = null;
+                    if (window.Spiritz.storage) {
+                      window.Spiritz.storage.save();
+                    }
+                    tutup2();
+                    window.Spiritz.navigate('st01-daftar');
+                    ui.Toast.show('Pertandingan melawan ' + namaLawanBatal + ' dibatalkan.', {
+                      variant: 'neutral',
+                      centered: true
+                    });
+                  });
+                }
+              });
+            });
+          }
+        });
+        return;
+      }
+
+      // Kasus 2: Riwayat Catatan >= 1 -> konfirmasi akhiri dengan ringkasan kejadian & skor
+      var pendingList = catatanAktif.filter(function (r) { return !r.tersimpan; });
       var pending = pendingList.length;
+      var boxRingkas = hitungBoxScoreDariRiwayat();
+      var skorSpiritzNow = boxRingkas.sendiri.reduce(function (acc, p) {
+        return acc + (p.turun ? utils.hitungPoin(p) : 0);
+      }, 0);
+      var skorLawanNow = boxRingkas.lawan.reduce(function (acc, p) {
+        return acc + (p.turun ? utils.hitungPoin(p) : 0);
+      }, 0);
 
       ui.Modal.open({
         title: 'Akhiri pertandingan?',
         subtitle: 'Pertandingan akan ditandai selesai dan statistik akhir kedua tim disimpan.' +
           (pending > 0 ? ' Ada ' + pending + ' catatan yang belum tersimpan; catatan itu disimpan dulu sebelum pertandingan selesai.' : ''),
+        bodyHtml: '<div class="text-body-small-semibold tabular-nums">' + catatanAktif.length + ' kejadian tercatat · skor ' + skorSpiritzNow + '–' + skorLawanNow + '</div>',
         actionsHtml:
           ui.Button({ label: 'Batal', variant: 'secondary', size: 'M', id: 'akhiri-batal', testId: 'btn-akhiri-batal' }) +
           ui.Button({ label: 'Ya, Akhiri Pertandingan', variant: 'primary', size: 'M', id: 'akhiri-ya', testId: 'btn-akhiri-ya', track: 'ST01 Ya Akhiri Pertandingan' }),

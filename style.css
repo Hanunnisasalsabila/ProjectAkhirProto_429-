@@ -2270,6 +2270,7 @@ select:focus-visible,
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-2);
+  white-space: nowrap;
   cursor: pointer;
   transition: border-color 150ms ease, background 150ms ease;
 }
@@ -3260,7 +3261,8 @@ select:focus-visible,
 /* SC02 — Daftar Tugas Pantauan & Profil Calon Pemain (Hi-Fi) */
 .sc02-status-wrap {
   position: relative;
-  width: 180px;
+  min-width: 180px;
+  width: auto;
 }
 
 .sc02-chip-draf {
@@ -4682,23 +4684,31 @@ select:focus-visible,
 .media-preview-stage {
   position: relative;
   width: 100%;
-  min-height: calc(var(--spacing-16) * 4);
   max-height: 60vh;
   border-radius: var(--radius-md);
-  background: var(--warna-white-200);
-  border: 1px solid var(--warna-white-400);
+  background: transparent;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.media-preview-img,
+.media-preview-img {
+  max-width: 100%;
+  width: auto;
+  height: auto;
+  max-height: 60vh;
+  object-fit: contain;
+  display: block;
+  border-radius: var(--radius-md);
+}
+
 .media-preview-video {
   width: 100%;
   max-height: 60vh;
   object-fit: contain;
   display: block;
+  border-radius: var(--radius-md);
   background: var(--warna-tambahan-neutral-950);
 }
 
