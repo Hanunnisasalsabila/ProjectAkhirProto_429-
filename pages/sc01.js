@@ -1349,22 +1349,51 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             renderLaporan(container);
             return;
           }
-          calon.riwayatLaga = calon.riwayatLaga || [];
-          calon.riwayatLaga.push({
-            nomorLaga: calon.riwayatLaga.length + 1,
-            tanggal: c.tanggal,
-            lawan: c.lawan.trim(),
-            tempat: c.tempat.trim(),
-            jenis: c.jenis,
-            bermain: true,
-            fg: c.fg, fga: c.fga, p3: c.p3, p3a: c.p3a, ft: c.ft, fta: c.fta,
-            reb: c.reb, ast: c.ast, stl: c.stl, blk: c.blk, to: c.to
-          });
-          state.catatLaga = null;
-          state.subStat = 'per_laga';
-          simpanPerubahan(calon);
-          ui.Toast.show('Statistik pertandingan berhasil disimpan.');
-          renderLaporan(container);
+
+          function simpanLagaSekarang() {
+            calon.riwayatLaga = calon.riwayatLaga || [];
+            calon.riwayatLaga.push({
+              nomorLaga: calon.riwayatLaga.length + 1,
+              tanggal: c.tanggal,
+              lawan: c.lawan.trim(),
+              tempat: c.tempat.trim(),
+              jenis: c.jenis,
+              bermain: true,
+              fg: c.fg, fga: c.fga, p3: c.p3, p3a: c.p3a, ft: c.ft, fta: c.fta,
+              reb: c.reb, ast: c.ast, stl: c.stl, blk: c.blk, to: c.to
+            });
+            state.catatLaga = null;
+            state.subStat = 'per_laga';
+            simpanPerubahan(calon);
+            ui.Toast.show('Statistik pertandingan berhasil disimpan.');
+            renderLaporan(container);
+          }
+
+          var semuaNol = (
+            c.fg === 0 && c.fga === 0 && c.p3 === 0 && c.p3a === 0 &&
+            c.ft === 0 && c.fta === 0 && c.reb === 0 && c.ast === 0 &&
+            c.stl === 0 && c.blk === 0 && c.to === 0
+          );
+
+          if (semuaNol) {
+            ui.Modal.open({
+              title: 'Belum ada kejadian yang dicatat',
+              subtitle: calon.nama + ' belum punya catatan di pertandingan ini. Kalau ia memang bermain tapi tidak mencatat apa pun, simpan dengan statistik 0. Kalau belum mencatat, kembali dan catat kejadiannya dulu.',
+              actionsHtml:
+                ui.Button({ label: 'Kembali Mencatat', variant: 'secondary', size: 'M', id: 'cl-nol-kembali', testId: 'btn-kembali-mencatat' }) +
+                ui.Button({ label: 'Simpan dengan Statistik 0', variant: 'primary', size: 'M', id: 'cl-nol-simpan', testId: 'btn-simpan-stat-nol', track: 'SC01 Simpan Statistik Nol' }),
+              onMount: function (box, tutup) {
+                box.querySelector('#cl-nol-kembali').addEventListener('click', tutup);
+                box.querySelector('#cl-nol-simpan').addEventListener('click', function () {
+                  tutup();
+                  simpanLagaSekarang();
+                });
+              }
+            });
+            return;
+          }
+
+          simpanLagaSekarang();
         });
       }
     }
