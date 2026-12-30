@@ -36,7 +36,6 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     perbaikanDisimpan: false,
     fieldDiperbarui: {},
     tampilkanBelumLengkap: false,
-    dariLengkapiSekarang: false,
     perluFokusKosong: false,
     kirimGagal: false
   };
@@ -403,13 +402,11 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       state.perbaikanDisimpan = false;
       state.fieldDiperbarui = {};
       state.tampilkanBelumLengkap = false;
-      state.dariLengkapiSekarang = false;
       state.perluFokusKosong = false;
     }
     if (params && params.tab) state.tab = params.tab;
     if (params && (params.lengkapi === '1' || params.lengkapi === true)) {
       state.tampilkanBelumLengkap = true;
-      state.dariLengkapiSekarang = true;
       state.perluFokusKosong = true;
     }
     if (params && params.uploadError) {
@@ -1127,7 +1124,6 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       state.modePerbaiki = '';
       state.snapshotProfil = null;
       state.tampilkanBelumLengkap = false;
-      state.dariLengkapiSekarang = false;
       state.perluFokusKosong = false;
       window.Spiritz.navigate('sc02-daftar');
     });
@@ -1140,30 +1136,8 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     container.querySelectorAll('[data-sc01-tab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        var targetTab = btn.getAttribute('data-sc01-tab');
-        if (targetTab === state.tab) return;
-
-        // Cek kelengkapan bagian saat ini sebelum mengizinkan pindah tab
-        var cekSekarang = cekKelengkapan(calon);
-        var tabLengkap = (state.tab === 'profil' && cekSekarang.profilOk) ||
-          (state.tab === 'statistik' && cekSekarang.statOk) ||
-          (state.tab === 'media' && cekSekarang.mediaOk);
-
-        if (!tabLengkap) {
-          state.tampilkanBelumLengkap = true;
-          state.perluFokusKosong = true;
-          if (state.tab === 'statistik' && state.subStat === 'catat' && state.catatLaga) {
-            state.catatLaga.error = 'Selesaikan dan simpan minimal satu pertandingan sebelum pindah ke bagian lain.';
-          }
-          renderLaporan(container);
-          return;
-        }
-
-        state.tab = targetTab;
+        state.tab = btn.getAttribute('data-sc01-tab');
         state.uploadError = null;
-        if (!state.dariLengkapiSekarang) {
-          state.tampilkanBelumLengkap = false;
-        }
         if (state.tab === 'statistik' && state.subStat === 'catat' && !state.catatLaga) {
           state.subStat = 'per_laga';
         }
@@ -1875,7 +1849,6 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         state.perbaikanDisimpan = false;
         state.fieldDiperbarui = {};
         state.tampilkanBelumLengkap = true;
-        state.dariLengkapiSekarang = true;
         state.perluFokusKosong = true;
         window.Spiritz.navigate('sc01-laporan', {
           calonId: calon.id,
@@ -1927,7 +1900,6 @@ window.Spiritz.pages = window.Spiritz.pages || {};
                 state.perbaikanDisimpan = false;
                 state.fieldDiperbarui = {};
                 state.tampilkanBelumLengkap = false;
-                state.dariLengkapiSekarang = false;
                 state.perluFokusKosong = false;
                 if (window.Spiritz.storage) {
                   window.Spiritz.storage.save();
