@@ -583,6 +583,16 @@ window.Spiritz = window.Spiritz || {};
     {
       id: 'p15', nomor: 33, nama: 'Yoga Permana', foto: 'assets/pemain/yoga-permana.jpg', posisi: 'Center', jenisKelamin: 'Laki-laki',
       tinggi: 201, berat: 98, wingspan: 208, kecepatanLari: 5.2, loncatanMaks: 57,
+      riwayatLaga: [
+        { idPertandingan: 'm2', peran: 'Starter', status: 'Turun', fg: 9, fga: 15, p3: 0, p3a: 1, ft: 4, fta: 5, reb: 10, ast: 2, stl: 1, blk: 2, to: 2 },
+        { idPertandingan: 'm3', peran: 'Starter', status: 'Turun', fg: 8, fga: 14, p3: 0, p3a: 0, ft: 3, fta: 4, reb: 9, ast: 1, stl: 0, blk: 2, to: 1 },
+        { idPertandingan: 'm4', peran: 'Starter', status: 'Turun', fg: 10, fga: 16, p3: 1, p3a: 2, ft: 3, fta: 4, reb: 11, ast: 2, stl: 1, blk: 3, to: 2 },
+        { idPertandingan: 'm5', peran: 'Cadangan', status: 'Turun', fg: 8, fga: 13, p3: 0, p3a: 1, ft: 3, fta: 4, reb: 8, ast: 1, stl: 1, blk: 1, to: 2 }
+      ]
+    },
+    {
+      id: 'p16', nomor: 24, nama: 'Zidan Alfarizi', foto: 'assets/pemain/zidan-alfarizi.jpg', posisi: 'Center', jenisKelamin: 'Laki-laki',
+      tinggi: 199, berat: 94, wingspan: 206, kecepatanLari: 4.9, loncatanMaks: 60,
       riwayatLaga: []
     }
   ];
@@ -1016,6 +1026,17 @@ window.Spiritz = window.Spiritz || {};
           if (!Array.isArray(parsed.daftarScout)) parsed.daftarScout = cloneDeep(DAFTAR_SCOUT);
           if (!Array.isArray(parsed.st01Persiapan)) parsed.st01Persiapan = [];
           if (parsed.st01Berlangsung === undefined) parsed.st01Berlangsung = null;
+          // Migrasi Yoga Permana (4 laga PPG tinggi) & tambah Zidan Alfarizi (belum pernah bermain)
+          var yogaPemain = parsed.pemainTim.find(function (p) { return p.id === 'p15'; });
+          var yogaAwal = PEMAIN_TIM.find(function (p) { return p.id === 'p15'; });
+          if (yogaPemain && yogaAwal && (!Array.isArray(yogaPemain.riwayatLaga) || yogaPemain.riwayatLaga.length === 0)) {
+            yogaPemain.riwayatLaga = cloneDeep(yogaAwal.riwayatLaga);
+          }
+          var adaZidan = parsed.pemainTim.some(function (p) { return p.id === 'p16'; });
+          var zidanAwal = PEMAIN_TIM.find(function (p) { return p.id === 'p16'; });
+          if (!adaZidan && zidanAwal) {
+            parsed.pemainTim.push(cloneDeep(zidanAwal));
+          }
           // Selaraskan tanggalDitugaskan Zaki Firmansyah & Yoga Pranata agar Zaki tampil di halaman 1 SC03 sesuai Figma
           var zaki = parsed.calonPemain.find(function (c) { return c.id === 'c21'; });
           var yoga = parsed.calonPemain.find(function (c) { return c.id === 'c5'; });
