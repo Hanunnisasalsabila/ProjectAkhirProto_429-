@@ -731,7 +731,15 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       return;
     }
 
-    var daftar = window.Spiritz.data.daftarScout.slice();
+    var semuaScout = window.Spiritz.data.daftarScout.slice();
+    if (!formDraf.scoutId && semuaScout.length > 0) {
+      var urutBeban = semuaScout.slice().sort(function (a, b) {
+        return a.bebanKerja - b.bebanKerja || a.nama.localeCompare(b.nama, 'id');
+      });
+      formDraf.scoutId = urutBeban[0].id;
+    }
+
+    var daftar = semuaScout;
     var kata = stateScout.cari.trim().toLowerCase();
     if (kata) {
       daftar = daftar.filter(function (s) { return s.nama.toLowerCase().indexOf(kata) !== -1; });

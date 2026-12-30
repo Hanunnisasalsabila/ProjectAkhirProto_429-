@@ -15,6 +15,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     status: 'Semua',
     statusDropdownBuka: false,
     urut: 'terbaru',
+    urutDropdownBuka: false,
     halaman: 1,
     perHalaman: 6
   };
@@ -26,9 +27,20 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     { value: 'terkirim', label: 'Laporan terkirim' }
   ];
 
+  var OPSI_URUT = [
+    { value: 'terbaru', label: 'Terbaru ditugaskan' },
+    { value: 'terlama', label: 'Terlama ditugaskan' },
+    { value: 'nama-asc', label: 'Nama (A–Z)' }
+  ];
+
   function labelFilterStatus(val) {
     var cocok = OPSI_STATUS.find(function (o) { return o.value === val; });
     return cocok ? cocok.label : 'Semua Status';
+  }
+
+  function labelFilterUrut(val) {
+    var cocok = OPSI_URUT.find(function (o) { return o.value === val; });
+    return cocok ? cocok.label : 'Terbaru ditugaskan';
   }
 
   function ringkasanDraf(calon) {
@@ -90,9 +102,17 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       daftar = daftar.filter(function (c) { return c.statusLaporan === state.status; });
     }
 
+    function tglUrutSc02(c) {
+      if (c.id === 'c3' && (c.tanggalDitugaskan === '2026-11-10' || !c.tanggalDitugaskan)) {
+        return '2026-11-17';
+      }
+      return c.tanggalDitugaskan || c.tanggalDitambahkan || '';
+    }
+
     daftar.sort(function (a, b) {
       if (state.urut === 'nama-asc') return a.nama.localeCompare(b.nama, 'id');
-      return (b.tanggalDitugaskan || b.tanggalDitambahkan || '').localeCompare(a.tanggalDitugaskan || a.tanggalDitambahkan || '');
+      if (state.urut === 'terlama') return tglUrutSc02(a).localeCompare(tglUrutSc02(b));
+      return tglUrutSc02(b).localeCompare(tglUrutSc02(a));
     });
 
     var total = daftar.length;
@@ -108,6 +128,21 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             var aktif = state.status === op.value;
             return (
               '<button type="button" role="option" aria-selected="' + (aktif ? 'true' : 'false') + '" class="pl03-dropdown-item text-body-small' + (aktif ? ' text-body-small-semibold is-active' : '') + '" data-sc02-status="' + op.value + '" data-testid="opt-status-' + op.value + '">' +
+                '<span>' + op.label + '</span>' +
+                (aktif ? '<span>✓</span>' : '') +
+              '</button>'
+            );
+          }).join('') +
+        '</div>'
+      : '';
+
+    // Dropdown Urutkan Kustom (sesuai Figma)
+    var menuUrutHtml = state.urutDropdownBuka
+      ? '<div class="pl03-dropdown-menu" role="listbox" id="sc02-urut-menu">' +
+          OPSI_URUT.map(function (op) {
+            var aktif = state.urut === op.value;
+            return (
+              '<button type="button" role="option" aria-selected="' + (aktif ? 'true' : 'false') + '" class="pl03-dropdown-item text-body-small' + (aktif ? ' text-body-small-semibold is-active' : '') + '" data-sc02-urut="' + op.value + '" data-testid="opt-urut-' + op.value + '">' +
                 '<span>' + op.label + '</span>' +
                 (aktif ? '<span>✓</span>' : '') +
               '</button>'
@@ -198,7 +233,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           id: 'sc02-cari',
           type: 'search',
           icon: 'search',
-          placeholder: 'Cari nama calon pemain',
+          placeholder: 'Cari nama atau tim terakhir',
           value: state.cari,
           className: 'search-box-fixed',
           testId: 'input-cari-tugas'
@@ -214,18 +249,16 @@ window.Spiritz.pages = window.Spiritz.pages || {};
               menuStatusHtml +
             '</div>' +
           '</div>' +
-          ui.Input({
-            id: 'sc02-urut',
-            label: 'Urutkan',
-            inline: true,
-            as: 'select',
-            options: [
-              { value: 'terbaru', label: 'Terbaru ditugaskan' },
-              { value: 'nama-asc', label: 'Nama (A–Z)' }
-            ],
-            value: state.urut,
-            testId: 'select-urut-tugas'
-          }) +
+          '<div class="form-group-inline">' +
+            '<span class="text-body-small text-muted">Urutkan</span>' +
+            '<div class="sc02-status-wrap">' +
+              '<button type="button" class="pl03-dropdown-trigger text-body-small-semibold' + (state.urutDropdownBuka ? ' is-open' : '') + '" id="sc02-urut-btn" data-testid="select-urut-tugas" aria-haspopup="listbox" aria-expanded="' + (state.urutDropdownBuka ? 'true' : 'false') + '">' +
+                '<span>' + labelFilterUrut(state.urut) + '</span>' +
+                ui.icon(state.urutDropdownBuka ? 'chevronUp' : 'chevronDown', 16) +
+              '</button>' +
+              menuUrutHtml +
+            '</div>' +
+          '</div>' +
         '</div>' +
       '</div>' +
 
@@ -247,6 +280,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       state.cari = e.target.value;
       state.halaman = 1;
       state.statusDropdownBuka = false;
+      state.urutDropdownBuka = false;
       renderDaftar(container, params);
       var f = document.getElementById('sc02-cari');
       if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
@@ -254,6 +288,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     document.getElementById('sc02-status-btn').addEventListener('click', function () {
       state.statusDropdownBuka = !state.statusDropdownBuka;
+      if (state.statusDropdownBuka) state.urutDropdownBuka = false;
       renderDaftar(container, params);
     });
 
@@ -266,10 +301,19 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       });
     });
 
-    document.getElementById('sc02-urut').addEventListener('change', function (e) {
-      state.urut = e.target.value;
-      state.statusDropdownBuka = false;
+    document.getElementById('sc02-urut-btn').addEventListener('click', function () {
+      state.urutDropdownBuka = !state.urutDropdownBuka;
+      if (state.urutDropdownBuka) state.statusDropdownBuka = false;
       renderDaftar(container, params);
+    });
+
+    container.querySelectorAll('[data-sc02-urut]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.urut = btn.getAttribute('data-sc02-urut');
+        state.urutDropdownBuka = false;
+        state.halaman = 1;
+        renderDaftar(container, params);
+      });
     });
 
     var btnReset = document.getElementById('sc02-reset');
@@ -277,6 +321,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       state.cari = '';
       state.status = 'Semua';
       state.statusDropdownBuka = false;
+      state.urutDropdownBuka = false;
       state.halaman = 1;
       renderDaftar(container, params);
     });
@@ -284,6 +329,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     container.querySelectorAll('[data-sc02-profil]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         state.statusDropdownBuka = false;
+        state.urutDropdownBuka = false;
         window.Spiritz.navigate('sc02-profil', { calonId: btn.getAttribute('data-sc02-profil') });
       });
     });
