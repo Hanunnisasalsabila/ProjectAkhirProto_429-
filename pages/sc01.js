@@ -1336,10 +1336,23 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         });
 
         document.getElementById('cl-batal').addEventListener('click', function () {
-          state.catatLaga = null;
-          state.subStat = 'per_laga';
-          perbaruiWaktuSimpan(calon);
-          renderLaporan(container);
+          ui.Modal.open({
+            title: 'Batalkan pencatatan pertandingan ini?',
+            subtitle: 'Semua kejadian yang sudah dicatat akan hilang dan tidak bisa dikembalikan.',
+            actionsHtml:
+              ui.Button({ label: 'Batalkan Pencatatan', variant: 'secondary', size: 'M', id: 'cl-batal-ya', testId: 'btn-batalkan-pencatatan', track: 'SC01 Konfirmasi Batalkan Pencatatan' }) +
+              ui.Button({ label: 'Lanjut Mencatat', variant: 'primary', size: 'M', id: 'cl-batal-lanjut', testId: 'btn-lanjut-mencatat' }),
+            onMount: function (box, tutup) {
+              box.querySelector('#cl-batal-lanjut').addEventListener('click', tutup);
+              box.querySelector('#cl-batal-ya').addEventListener('click', function () {
+                tutup();
+                state.catatLaga = null;
+                state.subStat = 'per_laga';
+                perbaruiWaktuSimpan(calon);
+                renderLaporan(container);
+              });
+            }
+          });
         });
 
         document.getElementById('cl-simpan').addEventListener('click', function () {
@@ -1378,7 +1391,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           if (semuaNol) {
             ui.Modal.open({
               title: 'Belum ada kejadian yang dicatat',
-              subtitle: calon.nama + ' belum punya catatan di pertandingan ini. Kalau ia memang bermain tapi tidak mencatat apa pun, simpan dengan statistik 0. Kalau belum mencatat, kembali dan catat kejadiannya dulu.',
+              subtitle: 'Statistik tidak bisa diubah setelah disimpan. Simpan hanya jika ' + calon.nama + ' memang tidak mencatatkan apa pun di pertandingan ini.',
               actionsHtml:
                 ui.Button({ label: 'Kembali Mencatat', variant: 'secondary', size: 'M', id: 'cl-nol-kembali', testId: 'btn-kembali-mencatat' }) +
                 ui.Button({ label: 'Simpan dengan Statistik 0', variant: 'primary', size: 'M', id: 'cl-nol-simpan', testId: 'btn-simpan-stat-nol', track: 'SC01 Simpan Statistik Nol' }),
