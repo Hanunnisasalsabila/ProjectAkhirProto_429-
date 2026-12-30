@@ -523,6 +523,11 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         if (!file) return;
         e.target.value = '';
         cekKoneksiUnggah(function () {
+          if (file.size > 2 * 1024 * 1024) {
+            formDraf.fotoError = file.name + ' gagal diunggah karena ukuran file terlalu besar (maks. 2 MB). Pilih foto yang lebih kecil, lalu unggah ulang.';
+            renderLangkah1(container);
+            return;
+          }
           formDraf.fotoError = '';
           if (typeof FileReader !== 'undefined') {
             var reader = new FileReader();

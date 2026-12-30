@@ -36,6 +36,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     perbaikanDisimpan: false,
     fieldDiperbarui: {},
     tampilkanBelumLengkap: false,
+    dariLengkapiSekarang: false,
     perluFokusKosong: false,
     kirimGagal: false
   };
@@ -285,16 +286,8 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     }
 
     var n = Number(s.replace(',', '.'));
-    if (isNaN(n)) {
+    if (isNaN(n) || n <= 0) {
       return { kosong: false, valid: false, angka: null, pesan: aturan.pesanFormat };
-    }
-    if (n < aturan.min || n > aturan.maks) {
-      return {
-        kosong: false,
-        valid: false,
-        angka: null,
-        pesan: aturan.nama + ' di luar batas wajar (' + aturan.rentangTeks + ')'
-      };
     }
     return { kosong: false, valid: true, angka: n, pesan: '' };
   }
@@ -410,11 +403,13 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       state.perbaikanDisimpan = false;
       state.fieldDiperbarui = {};
       state.tampilkanBelumLengkap = false;
+      state.dariLengkapiSekarang = false;
       state.perluFokusKosong = false;
     }
     if (params && params.tab) state.tab = params.tab;
     if (params && (params.lengkapi === '1' || params.lengkapi === true)) {
       state.tampilkanBelumLengkap = true;
+      state.dariLengkapiSekarang = true;
       state.perluFokusKosong = true;
     }
     if (params && params.uploadError) {
@@ -513,11 +508,18 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         );
       }
 
-      var totalPerbaikiProfil = jmlErr + (modeKosong ? jmlKosongProfil : 0);
-      var bannerPerbaikiHtml = totalPerbaikiProfil > 0
+      var jmlKosongAktif = modeKosong ? jmlKosongProfil : 0;
+      var totalPerbaikiProfil = jmlErr + jmlKosongAktif;
+      var pesanBannerProfil = '';
+      if (jmlErr > 0 && jmlKosongAktif === 0) {
+        pesanBannerProfil = '<strong>' + jmlErr + ' isian belum tersimpan karena formatnya salah.</strong>';
+      } else if (totalPerbaikiProfil > 0) {
+        pesanBannerProfil = '<strong>' + totalPerbaikiProfil + ' isian perlu diperbaiki sebelum profil disimpan.</strong>';
+      }
+      var bannerPerbaikiHtml = pesanBannerProfil
         ? ui.Banner({
             variant: 'notice',
-            message: '<strong>' + totalPerbaikiProfil + ' isian perlu diperbaiki sebelum profil disimpan.</strong>'
+            message: pesanBannerProfil
           })
         : '';
 
@@ -1125,6 +1127,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       state.modePerbaiki = '';
       state.snapshotProfil = null;
       state.tampilkanBelumLengkap = false;
+      state.dariLengkapiSekarang = false;
       state.perluFokusKosong = false;
       window.Spiritz.navigate('sc02-daftar');
     });
@@ -1137,8 +1140,30 @@ window.Spiritz.pages = window.Spiritz.pages || {};
 
     container.querySelectorAll('[data-sc01-tab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        state.tab = btn.getAttribute('data-sc01-tab');
+        var targetTab = btn.getAttribute('data-sc01-tab');
+        if (targetTab === state.tab) return;
+
+        // Cek kelengkapan bagian saat ini sebelum mengizinkan pindah tab
+        var cekSekarang = cekKelengkapan(calon);
+        var tabLengkap = (state.tab === 'profil' && cekSekarang.profilOk) ||
+          (state.tab === 'statistik' && cekSekarang.statOk) ||
+          (state.tab === 'media' && cekSekarang.mediaOk);
+
+        if (!tabLengkap) {
+          state.tampilkanBelumLengkap = true;
+          state.perluFokusKosong = true;
+          if (state.tab === 'statistik' && state.subStat === 'catat' && state.catatLaga) {
+            state.catatLaga.error = 'Selesaikan dan simpan minimal satu pertandingan sebelum pindah ke bagian lain.';
+          }
+          renderLaporan(container);
+          return;
+        }
+
+        state.tab = targetTab;
         state.uploadError = null;
+        if (!state.dariLengkapiSekarang) {
+          state.tampilkanBelumLengkap = false;
+        }
         if (state.tab === 'statistik' && state.subStat === 'catat' && !state.catatLaga) {
           state.subStat = 'per_laga';
         }
@@ -1155,6 +1180,11 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           if (!file) return;
           e.target.value = '';
           cekKoneksiUnggah(function () {
+            if (file.size > 2 * 1024 * 1024) {
+              state.profilErrors.foto = file.name + ' gagal diunggah karena ukuran file terlalu besar. Pilih foto yang lebih kecil, lalu unggah ulang.';
+              renderLaporan(container);
+              return;
+            }
             var reader = new FileReader();
             reader.onload = function (ev) {
               calon.foto = ev.target.result;
@@ -1232,6 +1262,14 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           if (res.ok) {
             calon[key] = res.angka;
             if (!sedangPerbaikiProfil && !res.kosong) simpanPerubahan(calon);
+          }
+          var nextTarget = e.relatedTarget;
+          if (nextTarget && nextTarget.getAttribute && (
+            nextTarget.hasAttribute('data-sc01-tab') ||
+            nextTarget.id === 'sc01-periksa' ||
+            nextTarget.id === 'sc01-kembali-daftar'
+          )) {
+            return;
           }
           renderLaporan(container);
         });
@@ -1367,7 +1405,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           e.target.value = '';
 
           cekKoneksiUnggah(function () {
-            var fileBesar = files.find(function (f) { return f.size > 50 * 1024 * 1024; });
+            var fileBesar = files.find(function (f) { return f.size > 2 * 1024 * 1024; });
             if (fileBesar) {
               state.uploadError = { jenis: 'ukuran', namaFile: fileBesar.name };
               state.pesanUpload = '';
@@ -1489,6 +1527,15 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       if (state.tab === 'profil') {
         var urutanKosong = hitungDaftarKosongProfil(calon, state.draftProfil, state.profilErrors);
         var pertama = urutanKosong[0];
+        if (!pertama && state.profilErrors) {
+          var urutanAngka = ['tinggi', 'berat', 'wingspan', 'kecepatanLari', 'loncatanMaks'];
+          for (var idxE = 0; idxE < urutanAngka.length; idxE++) {
+            if (state.profilErrors[urutanAngka[idxE]]) {
+              pertama = urutanAngka[idxE];
+              break;
+            }
+          }
+        }
         if (pertama === 'foto') targetFokus = document.getElementById('sc01-foto-btn');
         else if (pertama === 'posisi') targetFokus = container.querySelector('[data-sc01-pos]');
         else if (pertama === 'jenisKelamin') targetFokus = container.querySelector('[data-sc01-jk]');
@@ -1828,6 +1875,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         state.perbaikanDisimpan = false;
         state.fieldDiperbarui = {};
         state.tampilkanBelumLengkap = true;
+        state.dariLengkapiSekarang = true;
         state.perluFokusKosong = true;
         window.Spiritz.navigate('sc01-laporan', {
           calonId: calon.id,
@@ -1879,6 +1927,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
                 state.perbaikanDisimpan = false;
                 state.fieldDiperbarui = {};
                 state.tampilkanBelumLengkap = false;
+                state.dariLengkapiSekarang = false;
                 state.perluFokusKosong = false;
                 if (window.Spiritz.storage) {
                   window.Spiritz.storage.save();

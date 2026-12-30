@@ -158,12 +158,15 @@ window.Spiritz = window.Spiritz || {};
   };
 
   // =========================================================
-  // 2. BUTTON (L / M / S, Primary / Secondary / Link / Disabled)
+  // 2. BUTTON (L / M / S, Primary / Secondary / Danger / Danger-Outline / Link / Disabled)
   // =========================================================
   function Button(opts) {
     var o = opts || {};
     var isLink = o.variant === 'link';
-    var variant = isLink ? 'btn-link' : (o.variant === 'primary' ? 'btn-primary' : 'btn-secondary');
+    var variant = isLink ? 'btn-link'
+      : (o.variant === 'primary' ? 'btn-primary'
+      : (o.variant === 'danger' ? 'btn-danger'
+      : (o.variant === 'danger-outline' ? 'btn-danger-outline' : 'btn-secondary')));
     var sizeKey = (o.size || 'M').toUpperCase();
     var sizeCls = isLink
       ? 'text-body-small-semibold'

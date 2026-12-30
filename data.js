@@ -658,7 +658,8 @@ window.Spiritz = window.Spiritz || {};
     'assets/media/assist-pass.jpg',
     'assets/media/steal-aksi.jpg',
     'assets/media/free-throw.jpg',
-    'assets/media/rebound-duel.jpg'
+    'assets/media/rebound-duel.jpg',
+    'assets/media/dribble-drive.jpg'
   ];
 
   var MEDIA_VIDEO_DUMMY = [
@@ -666,7 +667,7 @@ window.Spiritz = window.Spiritz || {};
     { pola: 'Latihan_{depan}.mp4', ukuran: '3,7 MB', thumbUrl: 'assets/media/latihan-shooting.jpg', videoUrl: 'assets/media/latihan.mp4' },
     { pola: 'Serangan_Cepat_{depan}.mp4', ukuran: '7,5 MB', thumbUrl: 'assets/media/highlight-layup.jpg', videoUrl: 'assets/media/serangan-cepat.mp4' },
     { pola: 'Defense_{depan}.mp4', ukuran: '18,2 MB', thumbUrl: 'assets/media/defense-1v1.jpg', videoUrl: '' },
-    { pola: 'Highlight_{depan}.mp4', ukuran: '18,2 MB', thumbUrl: 'assets/media/rebound-duel.jpg', videoUrl: '' }
+    { pola: 'Highlight_{depan}.mp4', ukuran: '18,2 MB', thumbUrl: 'assets/media/highlight-video-thumb.jpg', videoUrl: '' }
   ];
 
   function buatMediaCalon(depan) {
@@ -767,7 +768,7 @@ window.Spiritz = window.Spiritz || {};
       id: 'c5', nama: 'Yoga Pranata', foto: 'assets/calon/yoga-pranata.jpg', timTerakhir: 'SMA Negeri 3 Bantul',
       posisi: 'Center', jenisKelamin: 'Laki-laki',
       tinggi: 202, berat: 99, wingspan: 210, kecepatanLari: 4.9, loncatanMaks: 61,
-      namaScout: 'Rendra Wijaya', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-06', tanggalDitugaskan: '2026-11-13',
+      namaScout: 'Rendra Wijaya', statusLaporan: 'terkirim', tanggalDitambahkan: '2026-11-06', tanggalDitugaskan: '2026-11-09',
       riwayatLaga: [
         { nomorLaga: 1, tanggal: '2026-11-03', lawan: 'Bantul Raya', tempat: 'GOR Bantul', jenis: 'Liga', bermain: true, fg: 6, fga: 10, p3: 0, p3a: 0, ft: 3, fta: 5, reb: 11, ast: 1, stl: 0, blk: 3, to: 2 },
         { nomorLaga: 2, tanggal: '2026-10-27', lawan: 'Kulon Progo Stars', tempat: 'GOR Wates', jenis: 'Liga', bermain: true, fg: 5, fga: 9, p3: 0, p3a: 0, ft: 2, fta: 4, reb: 9, ast: 2, stl: 1, blk: 2, to: 1 }
@@ -951,7 +952,7 @@ window.Spiritz = window.Spiritz || {};
       id: 'c21', nama: 'Zaki Firmansyah', foto: 'assets/calon/zaki-firmansyah.jpg', timTerakhir: 'SMA Negeri 2 Purworejo',
       posisi: 'Power Forward', jenisKelamin: 'Laki-laki',
       tinggi: 194, berat: 88, wingspan: 200, kecepatanLari: 4.6, loncatanMaks: 65,
-      namaScout: 'Budi Santoso', statusLaporan: 'draf', tanggalDitambahkan: '2026-09-18', tanggalDitugaskan: '2026-09-18',
+      namaScout: 'Budi Santoso', statusLaporan: 'draf', tanggalDitambahkan: '2026-09-18', tanggalDitugaskan: '2026-11-13',
       riwayatLaga: [],
       media: [],
       rekomendasi: null
@@ -1015,6 +1016,25 @@ window.Spiritz = window.Spiritz || {};
           if (!Array.isArray(parsed.daftarScout)) parsed.daftarScout = cloneDeep(DAFTAR_SCOUT);
           if (!Array.isArray(parsed.st01Persiapan)) parsed.st01Persiapan = [];
           if (parsed.st01Berlangsung === undefined) parsed.st01Berlangsung = null;
+          // Selaraskan tanggalDitugaskan Zaki Firmansyah & Yoga Pranata agar Zaki tampil di halaman 1 SC03 sesuai Figma
+          var zaki = parsed.calonPemain.find(function (c) { return c.id === 'c21'; });
+          var yoga = parsed.calonPemain.find(function (c) { return c.id === 'c5'; });
+          if (zaki && zaki.tanggalDitugaskan === '2026-09-18' && yoga && yoga.tanggalDitugaskan === '2026-11-13') {
+            zaki.tanggalDitugaskan = '2026-11-13';
+            yoga.tanggalDitugaskan = '2026-11-09';
+          }
+          // Lengkapi foto dummy ke-10 & perbarui thumbnail video Highlight yang sebelumnya duplikat
+          parsed.calonPemain.forEach(function (c) {
+            if (!Array.isArray(c.media)) return;
+            c.media.forEach(function (m) {
+              if (m.jenis === 'Foto' && /_10\.jpg$/i.test(m.nama || '') && !m.dataUrl) {
+                m.dataUrl = 'assets/media/dribble-drive.jpg';
+              }
+              if (m.jenis === 'Video' && /^Highlight_/i.test(m.nama || '') && m.thumbUrl === 'assets/media/rebound-duel.jpg') {
+                m.thumbUrl = 'assets/media/highlight-video-thumb.jpg';
+              }
+            });
+          });
           return parsed;
         }
       }

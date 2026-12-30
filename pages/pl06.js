@@ -416,7 +416,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         ui.Toast.show(namaKeluar + ' dikeluarkan dari perbandingan.', {
           variant: 'neutral',
           centered: true,
-          durationMs: 6000,
+          durationMs: 3000,
           actionLabel: 'Urungkan',
           onAction: function () {
             if (state.pilihanIds.indexOf(pid) === -1 && state.pilihanIds.length < 3) {

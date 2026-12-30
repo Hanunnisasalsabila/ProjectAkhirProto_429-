@@ -78,7 +78,9 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           '<th class="pl04-th-player sc03-th-player">' +
             '<div class="sc03-th-player-inner">' +
               '<div class="text-overline text-muted">' + (it.adalahCalon ? 'CALON PEMAIN' : 'PEMAIN TIM') + '</div>' +
+              '<div class="sc03-photo-cell">' + ui.PlayerAvatar(it, { size: 'square' }) + '</div>' +
               '<div class="text-body-small-semibold">' + it.nama + '</div>' +
+              '<div class="text-caption text-muted">' + (it.posisi || '-') + '</div>' +
               tombolKeluarkan +
             '</div>' +
           '</th>'
@@ -92,6 +94,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       return (
         '<th class="pl04-th-player' + (it.adalahCalon ? ' pl04-col-calon' : '') + '">' +
           '<div class="pl04-th-player-inner">' +
+            '<div class="pl04-photo-cell">' + ui.PlayerAvatar(it, { size: 'square' }) + '</div>' +
             '<div class="text-body-small-semibold">' + it.nama + '</div>' +
             '<div class="text-caption text-muted">' + (it.posisi || '-') + '</div>' +
             labelCalon +
@@ -101,18 +104,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
       );
     }).join('');
 
-    var barisIdentitas = [
-      {
-        label: 'Foto',
-        render: function (p) {
-          return '<div class="' + (modeSc03 ? 'sc03-photo-cell' : 'pl04-photo-cell') + '">' + ui.PlayerAvatar(p, { size: 'square' }) + '</div>';
-        }
-      },
-      { label: 'Posisi', render: function (p) { return '<strong>' + (p.posisi || '-') + '</strong>'; } }
-    ];
-    if (!modeSc03) {
-      barisIdentitas.push({ label: 'Nama', render: function (p) { return '<strong>' + p.nama + '</strong>'; } });
-    }
+    var barisIdentitas = [];
     if (tampilkanTimTerakhir) {
       barisIdentitas.push({
         label: 'Tim Terakhir',
@@ -541,7 +533,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           ui.Toast.show(namaKeluar + ' dikeluarkan dari perbandingan.', {
             variant: 'neutral',
             centered: true,
-            durationMs: 6000,
+            durationMs: 3000,
             actionLabel: 'Urungkan',
             onAction: function () {
               if (state.pilihanIds.indexOf(pid) === -1 && state.pilihanIds.length < 3) {

@@ -517,6 +517,45 @@ select:focus-visible,
   color: var(--warna-orange-900);
 }
 
+.btn-danger {
+  background: var(--warna-tambahan-red-600);
+  border-color: var(--warna-tambahan-red-600);
+  color: var(--warna-white-50);
+}
+
+.btn-danger:hover {
+  filter: brightness(0.92);
+}
+
+.btn-danger:active {
+  filter: brightness(0.84);
+}
+
+.btn-danger-outline {
+  background: var(--warna-white-50);
+  border: 1px solid var(--warna-tambahan-red-200);
+  color: var(--warna-tambahan-red-600);
+}
+
+.btn-danger-outline:hover {
+  background: var(--warna-tambahan-red-50);
+  border-color: var(--warna-tambahan-red-600);
+}
+
+.btn-danger-outline:active {
+  background: var(--warna-tambahan-red-200);
+  border-color: var(--warna-tambahan-red-600);
+}
+
+.action-btn-group {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-2);
+  flex-wrap: nowrap;
+}
+
 .btn:disabled,
 .btn.is-disabled {
   background: var(--warna-white-300);
@@ -1022,7 +1061,7 @@ select:focus-visible,
 }
 
 .toast-root.toast-root-center {
-  left: 50%;
+  left: calc(50% + 120px);
   right: auto;
   transform: translateX(-50%);
 }
@@ -1498,8 +1537,19 @@ select:focus-visible,
 }
 
 .live-col-center {
-  flex: 1.35 1 320px;
+  flex: 1 1 300px;
+  max-width: 400px;
   min-width: 0;
+}
+
+.live-header-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-4);
+}
+
+.live-header-copy {
+  gap: var(--spacing-2);
 }
 
 .live-meta-row {
@@ -1507,7 +1557,173 @@ select:focus-visible,
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--spacing-5);
+  gap: var(--spacing-2) var(--spacing-8);
+}
+
+.live-meta-item {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--spacing-2);
+}
+
+.live-sub-divider {
+  height: 1px;
+  background: var(--warna-white-600);
+  margin: var(--spacing-1) 0;
+}
+
+/* Mode 1 layar penuh khusus ST01-B (semua panel aktif terlihat, hanya Riwayat Catatan / daftar panjang yang di-scroll) */
+.main-content.is-st01-live {
+  height: 100vh;
+  overflow: hidden;
+  padding: var(--spacing-5) var(--spacing-8);
+  gap: var(--spacing-3);
+}
+
+.main-content.is-st01-live .live-header-block {
+  flex: 0 0 auto;
+  gap: var(--spacing-2);
+}
+
+.main-content.is-st01-live .page-header {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.main-content.is-st01-live .page-header-copy {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+
+.main-content.is-st01-live .page-actions {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+
+.main-content.is-st01-live .live-layout {
+  flex: 1 1 0%;
+  min-height: 0;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--spacing-4);
+}
+
+.main-content.is-st01-live .live-col-team {
+  min-height: 0;
+  overflow: hidden;
+  padding: var(--spacing-4);
+  gap: var(--spacing-3);
+}
+
+.main-content.is-st01-live .live-team-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  padding-right: var(--spacing-1);
+}
+
+.main-content.is-st01-live .live-col-center {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--spacing-4);
+  gap: var(--spacing-3);
+}
+
+.main-content.is-st01-live .live-riwayat-card {
+  flex: 0 0 auto;
+  height: clamp(148px, 23vh, 220px);
+  padding: var(--spacing-4);
+  gap: var(--spacing-2);
+  overflow: hidden;
+}
+
+.main-content.is-st01-live .live-riwayat-card .riwayat-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+@media (max-height: 920px) {
+  .main-content.is-st01-live {
+    padding: var(--spacing-3) var(--spacing-6);
+    gap: var(--spacing-3);
+  }
+  .main-content.is-st01-live .live-col-center {
+    padding: var(--spacing-3) var(--spacing-4);
+    gap: var(--spacing-2);
+  }
+  .main-content.is-st01-live .live-col-center .flex-col-sm {
+    gap: var(--spacing-1);
+  }
+  .main-content.is-st01-live .live-col-center .btn-l {
+    height: var(--spacing-12);
+  }
+  .main-content.is-st01-live .live-col-center .btn-m {
+    height: var(--spacing-10);
+  }
+  .main-content.is-st01-live .live-col-center .live-sub-divider {
+    margin: 0;
+  }
+  .main-content.is-st01-live .live-col-team {
+    padding: var(--spacing-3) var(--spacing-4);
+    gap: var(--spacing-2);
+  }
+  .main-content.is-st01-live .live-riwayat-card {
+    height: clamp(144px, 22vh, 196px);
+    padding: var(--spacing-3) var(--spacing-4);
+  }
+}
+
+@media (max-height: 820px) {
+  .main-content.is-st01-live .live-col-center .btn-l {
+    height: var(--spacing-10);
+  }
+  .main-content.is-st01-live .live-col-center .btn-m {
+    height: var(--spacing-8);
+  }
+}
+
+@media (max-height: 740px) {
+  .main-content.is-st01-live {
+    padding: var(--spacing-2) var(--spacing-6);
+    gap: var(--spacing-2);
+  }
+  .main-content.is-st01-live .live-header-block {
+    gap: var(--spacing-1);
+  }
+  .main-content.is-st01-live .live-header-copy {
+    gap: var(--spacing-0-5);
+  }
+  .main-content.is-st01-live .live-meta-row {
+    gap: var(--spacing-1) var(--spacing-4);
+  }
+  .main-content.is-st01-live .live-col-center {
+    padding: var(--spacing-2) var(--spacing-4);
+    gap: var(--spacing-1);
+  }
+  .main-content.is-st01-live .live-col-center .card-header-block {
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-2);
+  }
+  .main-content.is-st01-live .live-col-center .btn-l,
+  .main-content.is-st01-live .live-col-center .btn-m,
+  .main-content.is-st01-live .live-col-team .btn-m {
+    height: var(--spacing-8);
+  }
+  .main-content.is-st01-live .live-col-center .live-sub-divider {
+    margin: var(--spacing-0-5) 0;
+  }
+  .main-content.is-st01-live .live-riwayat-card {
+    height: 140px;
+    padding: var(--spacing-2) var(--spacing-4);
+  }
 }
 
 .sync-status-btn {
@@ -1562,9 +1778,26 @@ select:focus-visible,
   border-color: var(--warna-orange-900);
 }
 
+.btn-sub-muted {
+  background: var(--warna-white-200);
+  border-color: var(--warna-white-500);
+  color: var(--warna-tambahan-neutral-950);
+}
+
+.btn-sub-muted:hover {
+  background: var(--warna-orange-50);
+  border-color: var(--warna-orange-700);
+}
+
+.btn-sub-muted:active {
+  background: var(--warna-orange-100);
+  border-color: var(--warna-orange-700);
+}
+
 .live-defense-row {
   display: flex;
   flex-direction: row;
+  align-items: center;
   gap: var(--spacing-2);
 }
 
@@ -2489,35 +2722,48 @@ select:focus-visible,
   background: var(--warna-white-50);
   border: 1px solid var(--warna-white-400);
   border-radius: var(--radius-lg);
-  overflow: hidden;
+  overflow: visible;
   display: flex;
   flex-direction: column;
 }
 
 .pl04-table-scroll {
   width: 100%;
-  overflow-x: auto;
+  overflow: visible;
 }
 
 .pl04-compare-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .pl04-compare-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
   padding: var(--spacing-4) var(--spacing-3);
   background: var(--warna-white-50);
   color: var(--warna-tambahan-neutral-950);
   border-bottom: 1px solid var(--warna-white-500);
+  box-shadow: var(--shadow-sm);
   vertical-align: bottom;
   text-align: left;
+}
+
+.pl04-compare-table thead th:first-child {
+  border-top-left-radius: var(--radius-lg);
+}
+
+.pl04-compare-table thead th:last-child {
+  border-top-right-radius: var(--radius-lg);
 }
 
 .pl04-compare-table thead th.pl04-th-player {
   text-align: center;
   vertical-align: top;
   border-bottom: 2px solid var(--warna-orange-700);
-  min-width: 160px;
+  min-width: 136px;
 }
 
 .pl04-th-player-inner {
@@ -4607,5 +4853,8 @@ select:focus-visible,
   }
   .pl02-vdivider {
     display: none;
+  }
+  .toast-root.toast-root-center {
+    left: 50%;
   }
 }

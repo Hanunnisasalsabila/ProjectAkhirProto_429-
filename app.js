@@ -201,6 +201,8 @@ window.Spiritz = window.Spiritz || {};
     var r = appState.route;
     var p = appState.params || {};
 
+    main.classList.toggle('is-st01-live', r === 'st01-live');
+
     if (r === 'pl01-daftar' && pages.pl01) {
       pages.pl01.renderDaftar(main, p);
     } else if (r === 'pl01-profil' && pages.pl01) {

@@ -627,15 +627,15 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var eventReadyCls = pemainDipilih ? 'btn-event-ready' : '';
 
     container.innerHTML =
-      '<div class="flex-col-sm">' +
+      '<div class="live-header-block">' +
         '<div class="page-header">' +
-          '<div class="page-header-copy">' +
+          '<div class="page-header-copy live-header-copy">' +
             '<h1 class="page-title text-h3">Pencatatan Pertandingan</h1>' +
             '<div class="live-meta-row text-body-small">' +
-              '<span><span class="text-muted">Tanggal</span> <strong>' + utils.formatTanggal(sesi.tanggal, false) + '</strong></span>' +
-              '<span><span class="text-muted">Lawan</span> <strong>' + sesi.lawan + '</strong></span>' +
-              '<span><span class="text-muted">Tempat</span> <strong>' + sesi.tempat + '</strong></span>' +
-              '<span><span class="text-muted">Jenis Pertandingan</span> <strong>' + sesi.jenis + '</strong></span>' +
+              '<span class="live-meta-item"><span class="text-muted">Tanggal</span><strong>' + utils.formatTanggal(sesi.tanggal, false) + '</strong></span>' +
+              '<span class="live-meta-item"><span class="text-muted">Lawan</span><strong>' + sesi.lawan + '</strong></span>' +
+              '<span class="live-meta-item"><span class="text-muted">Tempat</span><strong>' + sesi.tempat + '</strong></span>' +
+              '<span class="live-meta-item"><span class="text-muted">Jenis Pertandingan</span><strong>' + sesi.jenis + '</strong></span>' +
             '</div>' +
           '</div>' +
           '<div class="page-actions">' +
@@ -643,7 +643,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             ui.Button({ label: 'Akhiri Pertandingan', variant: 'secondary', size: 'M', id: 'btn-akhiri-laga', testId: 'btn-akhiri-pertandingan', track: 'ST01 Akhiri Pertandingan' }) +
           '</div>' +
         '</div>' +
-        '<div class="text-body-small"><span class="text-muted">Status Pertandingan</span> <strong>Sedang berlangsung</strong></div>' +
+        '<div class="live-meta-item text-body-small"><span class="text-muted">Status Pertandingan</span><strong>Sedang berlangsung</strong></div>' +
       '</div>' +
 
       (!sesi.online
@@ -655,7 +655,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         ui.Card({
           title: 'Tim Sendiri',
           className: 'live-col-team',
-          content: renderDaftarKolom(sesi.timSendiri, 'sendiri')
+          content: '<div class="live-team-scroll">' + renderDaftarKolom(sesi.timSendiri, 'sendiri') + '</div>'
         }) +
 
         ui.Card({
@@ -697,7 +697,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
                   return ui.Button({
                     label: k,
                     variant: 'secondary',
-                    size: 'S',
+                    size: 'M',
                     disabled: !pemainDipilih,
                     className: eventReadyCls,
                     testId: 'btn-catat-' + k.toLowerCase().replace(/\s+/g, '-'),
@@ -724,7 +724,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
                 ui.Button({
                   label: 'Steal',
                   variant: 'secondary',
-                  size: 'L',
+                  size: 'M',
                   disabled: !pemainDipilih,
                   className: ('live-defense-sub ' + eventReadyCls).trim(),
                   testId: 'btn-catat-steal',
@@ -734,7 +734,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
                 ui.Button({
                   label: 'Block',
                   variant: 'secondary',
-                  size: 'L',
+                  size: 'M',
                   disabled: !pemainDipilih,
                   className: ('live-defense-sub ' + eventReadyCls).trim(),
                   testId: 'btn-catat-block',
@@ -759,11 +759,14 @@ window.Spiritz.pages = window.Spiritz.pages || {};
               }) +
             '</div>' +
 
+            '<div class="live-sub-divider"></div>' +
+
             ui.Button({
               label: 'Pergantian Pemain',
               variant: 'secondary',
               size: 'M',
               fullWidth: true,
+              className: 'btn-sub-muted',
               id: 'btn-pergantian',
               testId: 'btn-pergantian-pemain',
               track: 'ST01 Pergantian Pemain'
@@ -773,11 +776,12 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         ui.Card({
           title: 'Tim Lawan <span class="text-muted">· ' + sesi.lawan + '</span>',
           className: 'live-col-team',
-          content: renderDaftarKolom(sesi.timLawan, 'lawan')
+          content: '<div class="live-team-scroll">' + renderDaftarKolom(sesi.timLawan, 'lawan') + '</div>'
         }) +
       '</div>' +
 
       ui.Card({
+        className: 'live-riwayat-card',
         content:
           '<div class="flex-between">' +
             '<h2 class="card-title text-h4">Riwayat Catatan <span class="text-body-small text-muted">· terbaru di atas</span></h2>' +

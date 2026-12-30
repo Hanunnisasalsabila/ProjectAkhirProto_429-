@@ -90,28 +90,26 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     var calonBelum = belumId ? semuaCalon.find(function (c) { return c.id === belumId; }) : null;
     var tampilkanBelumDikirim = Boolean(calonBelum);
 
-    // Hanya calon yang laporannya sudah dikirim, diurutkan berdasarkan tanggalDitugaskan terbaru di atas
-    var daftarTerkirimSemua = semuaCalon.filter(function (c) {
-      return c.statusLaporan === 'terkirim';
-    }).sort(function (a, b) {
+    // Tampilkan semua calon pemain (baik yang sudah maupun belum dikirim), diurutkan berdasarkan tanggalDitugaskan terbaru di atas
+    var daftarSemua = semuaCalon.slice().sort(function (a, b) {
       return (b.tanggalDitugaskan || b.tanggalDitambahkan || '').localeCompare(a.tanggalDitugaskan || a.tanggalDitambahkan || '');
     });
 
     var kataCari = state.cariCalon.trim().toLowerCase();
-    var daftarTerkirim = kataCari
-      ? daftarTerkirimSemua.filter(function (c) {
+    var daftarTampil = kataCari
+      ? daftarSemua.filter(function (c) {
           return c.nama.toLowerCase().indexOf(kataCari) !== -1 ||
             (c.timTerakhir || '').toLowerCase().indexOf(kataCari) !== -1;
         })
-      : daftarTerkirimSemua;
+      : daftarSemua;
 
-    var totalTerkirim = daftarTerkirim.length;
-    var totalHal = Math.max(1, Math.ceil(totalTerkirim / state.perHalCalon));
+    var totalCalon = daftarTampil.length;
+    var totalHal = Math.max(1, Math.ceil(totalCalon / state.perHalCalon));
     if (state.halCalon > totalHal) state.halCalon = totalHal;
     var mulai = (state.halCalon - 1) * state.perHalCalon;
-    var potong = daftarTerkirim.slice(mulai, mulai + state.perHalCalon);
+    var potong = daftarTampil.slice(mulai, mulai + state.perHalCalon);
 
-    // Jika sedang menampilkan kondisi Layar 2 (calon laporan belum dikirim),
+    // Jika sedang menampilkan kondisi Layar 2 (calon laporan belum dikirim via parameter),
     // pastikan kartu calon tersebut muncul pada halaman 1 dalam kondisi disabled putus-putus
     if (tampilkanBelumDikirim && state.halCalon === 1 && !kataCari) {
       var sudahAda = potong.some(function (c) { return c.id === calonBelum.id; });
@@ -125,11 +123,11 @@ window.Spiritz.pages = window.Spiritz.pages || {};
     }
 
     var kartuHtml = potong.length === 0
-      ? (kataCari && daftarTerkirimSemua.length > 0
+      ? (kataCari && daftarSemua.length > 0
           ? '<div class="empty-state">' +
               '<div class="pl07-state-circle text-h4">?</div>' +
               '<h3 class="text-h4">Tidak ada calon pemain yang cocok</h3>' +
-              '<p class="text-body-small text-muted">Tidak ada calon pemain bernama "' + state.cariCalon.trim() + '" yang laporannya sudah dikirim.</p>' +
+              '<p class="text-body-small text-muted">Tidak ada calon pemain bernama "' + state.cariCalon.trim() + '".</p>' +
               ui.Button({
                 label: 'Hapus Pencarian',
                 variant: 'secondary',
@@ -141,7 +139,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
             '</div>'
           : '<div class="empty-state">' +
               '<div class="empty-icon-circle">' + ui.icon('inbox', 24) + '</div>' +
-              '<h3 class="text-h4">Belum ada calon pemain yang laporannya dikirim</h3>' +
+              '<h3 class="text-h4">Belum ada calon pemain</h3>' +
               '<p class="text-body-small text-muted">Selesaikan dan kirim laporan calon pemain di menu Daftar Tugas Pantauan terlebih dahulu.</p>' +
               ui.Button({
                 label: 'Ke Daftar Tugas Pantauan',
@@ -211,7 +209,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
         })
       : '';
 
-    var jumlahTampilAkhir = Math.min(mulai + state.perHalCalon, totalTerkirim);
+    var jumlahTampilAkhir = Math.min(mulai + state.perHalCalon, totalCalon);
 
     container.innerHTML =
       '<div class="page-header">' +
@@ -242,12 +240,12 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           kartuHtml
       }) +
 
-      (totalTerkirim > 0
+      (totalCalon > 0
         ? '<div class="pagination-bottom">' +
             ui.Pagination({
               page: state.halCalon,
               totalPages: totalHal,
-              infoText: 'Menampilkan ' + (mulai + 1) + '–' + jumlahTampilAkhir + ' dari ' + totalTerkirim + ' calon pemain yang laporannya sudah dikirim',
+              infoText: 'Menampilkan ' + (mulai + 1) + '–' + jumlahTampilAkhir + ' dari ' + totalCalon + ' calon pemain',
               prevId: 'sc03-prev',
               nextId: 'sc03-next'
             }) +
@@ -574,7 +572,7 @@ window.Spiritz.pages = window.Spiritz.pages || {};
           variant: 'orange',
           centered: true,
           hideIcon: true,
-          durationMs: 6000,
+          durationMs: 3000,
           actionLabel: 'Urungkan',
           onAction: function () {
             if (state.pilihanIds.indexOf(pid) === -1 && state.pilihanIds.length < 4) {
